@@ -10,11 +10,17 @@ import '../summarization_provider.dart';
 
 /// One chat exchange for the worker.
 class LlmPrompt {
-  const LlmPrompt(this.system, this.user, {required this.maxTokens});
+  const LlmPrompt(
+    this.system,
+    this.user, {
+    required this.maxTokens,
+    this.preserveLineBreaks = false,
+  });
 
   final String system;
   final String user;
   final int maxTokens;
+  final bool preserveLineBreaks;
 }
 
 /// Instructions are English (small models follow English instructions most
@@ -172,18 +178,82 @@ int estimateTokens(String text) {
   return cost.ceil();
 }
 
-String truncateTokens(String text, int budget) {
+int _endWithinBudget(List<int> units, int start, int budget) {
   var cost = 0.0;
-  final units = text.codeUnits;
-  for (var i = 0; i < units.length; i++) {
+  for (var i = start; i < units.length; i++) {
     cost += _unitTokenCost(units[i]);
     if (cost > budget) {
       // Never cut between surrogate halves.
-      final cut = units[i] >= 0xDC00 && units[i] <= 0xDFFF ? i - 1 : i;
-      return '${text.substring(0, cut)} …';
+      return units[i] >= 0xDC00 && units[i] <= 0xDFFF ? i - 1 : i;
     }
   }
-  return text;
+  return units.length;
+}
+
+String truncateTokens(String text, int budget) {
+  final end = _endWithinBudget(text.codeUnits, 0, budget);
+  return end == text.length ? text : '${text.substring(0, end)} …';
+}
+
+final _chunkBreak = RegExp(r'\s');
+
+Iterable<String> _summaryChunks(String text, int budget) sync* {
+  final units = text.codeUnits;
+  var start = 0;
+  while (start < units.length) {
+    var end = _endWithinBudget(units, start, budget);
+    if (end < units.length) {
+      final naturalBreak = text.lastIndexOf(_chunkBreak, end - 1);
+      if (naturalBreak > start + (end - start) ~/ 2) end = naturalBreak + 1;
+    }
+    final chunk = text.substring(start, end).trim();
+    if (chunk.isNotEmpty) yield chunk;
+    start = end;
+  }
+}
+
+/// Summarize every section in tape order. A long recording gets more room
+/// for useful points, with the same input limit for every configured engine.
+Future<String> summarizeMemoContent(
+  Transcript transcript, {
+  required String languageCode,
+  required Future<String> Function(LlmPrompt) complete,
+  String instructions = '',
+}) async {
+  final text = transcript.plainText;
+  if (transcript.endMs < const Duration(minutes: 5).inMilliseconds &&
+      estimateTokens(text) <= 1000) {
+    return complete(
+      memoSummaryPrompt(
+        transcript,
+        languageCode: languageCode,
+        instructions: instructions,
+      ),
+    );
+  }
+
+  final language = languageName(languageCode);
+  final preference = _customPreference(instructions);
+  final sections = <String>[];
+  for (final section in _summaryChunks(text, transcriptTokenBudget)) {
+    final points = (await complete(
+      LlmPrompt(
+        _system,
+        'Recording transcript excerpt:\n$section\n\n'
+        '$preference'
+        'Summarize this excerpt in $language. Use up to five short bullet '
+        'points, each starting with • on a new line. Capture the main facts, '
+        'decisions, to-dos and dates mentioned. Preserve exact numbers and '
+        'units when stated. Include only what the transcript supports. '
+        'Only output the points.\n/no_think',
+        maxTokens: 192,
+        preserveLineBreaks: true,
+      ),
+    )).trim();
+    if (points.isEmpty) throw StateError('Empty recording summary section');
+    sections.add(points);
+  }
+  return sections.join('\n');
 }
 
 /// The one-sentence "what the speaker meant to say" gist (§6.7) — only
@@ -225,15 +295,18 @@ LlmPrompt cassetteSummaryPrompt({
       ? 'Notes from a collection of voice memos:\n$digests\n\n'
             '$preference'
             'Write an overview in $language of the key points: '
-            'at most 3 short sentences. Only output the overview.\n/no_think'
+            'up to five short bullet points on separate lines. '
+            'Include only facts supported by the notes. '
+            'Only output the overview.\n/no_think'
       : 'Current overview of a collection of voice memos:\n'
             '$previousSummary\n\n'
             'Newly added memos:\n$digests\n\n'
             '$preference'
             'Update the overview in $language to include the new memos, '
-            'keeping the still-relevant key points: at most 3 short '
-            'sentences. Only output the updated overview.\n/no_think';
-  return LlmPrompt(_system, user, maxTokens: 220);
+            'keeping the still-relevant key points. Use up to five short '
+            'bullet points on separate lines. '
+            'Only output the updated overview.\n/no_think';
+  return LlmPrompt(_system, user, maxTokens: 220, preserveLineBreaks: true);
 }
 
 String _customPreference(String instructions) {
@@ -276,13 +349,18 @@ final _quotePairs = [
 
 /// Normalizes raw model output into displayable text: drops Qwen3 think
 /// blocks (including one left unclosed by the token cap), unwraps quoting
-/// the model added despite instructions, and collapses whitespace — stored
-/// summaries are flowing text, not markdown.
-String cleanLlmOutput(String raw) {
+/// the model added despite instructions and normalizes whitespace.
+String cleanLlmOutput(String raw, {bool preserveLineBreaks = false}) {
   var text = raw.replaceAll(_thinkBlock, '');
   final unclosed = text.indexOf('<think>');
   if (unclosed >= 0) text = text.substring(0, unclosed);
-  text = text.replaceAll(RegExp(r'\s+'), ' ').trim();
+  text = preserveLineBreaks
+      ? text
+            .split(RegExp(r'\r?\n'))
+            .map((line) => line.replaceAll(RegExp(r'\s+'), ' ').trim())
+            .where((line) => line.isNotEmpty)
+            .join('\n')
+      : text.replaceAll(RegExp(r'\s+'), ' ').trim();
   for (final (open, close) in _quotePairs) {
     if (text.length >= 2 && text.startsWith(open) && text.endsWith(close)) {
       text = text.substring(1, text.length - 1).trim();

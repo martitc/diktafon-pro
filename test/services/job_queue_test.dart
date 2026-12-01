@@ -364,6 +364,21 @@ void main() {
       },
     );
 
+    test('a cassette with one structured memo reuses its summary', () async {
+      llm.memoResult = '• Acord de la reunió\n• Data de revisió';
+      await seedTranscribed('m1', jobCreatedAt: 1);
+      await queue.drain();
+
+      expect((await memoRow('m1')).memoSummary, llm.memoResult);
+      expect((await cassetteRow()).summary, llm.memoResult);
+      expect(llm.cassetteCalls, 0);
+
+      await seedTranscribed('m2', jobCreatedAt: 2);
+      await queue.drain();
+      expect(llm.cassetteCalls, 1);
+      expect(llm.lastDigests, hasLength(2));
+    });
+
     test('a silent memo completes without summarization', () async {
       engine.result = const Transcript(languageCode: 'en', segments: []);
       await seedMemo('m1');

@@ -48,12 +48,11 @@ class GeminiSummaryProvider implements SummarizationProvider {
   Future<String> summarizeMemo(
     Transcript transcript, {
     required String languageCode,
-  }) => _complete(
-    memoSummaryPrompt(
-      transcript,
-      languageCode: languageCode,
-      instructions: instructions,
-    ),
+  }) => summarizeMemoContent(
+    transcript,
+    languageCode: languageCode,
+    instructions: instructions,
+    complete: _complete,
   );
 
   @override
@@ -152,7 +151,9 @@ class GeminiSummaryProvider implements SummarizationProvider {
       if (raw.trim().isEmpty) {
         throw const GeminiSummaryProviderException('emptyResponse');
       }
-      return prompt.maxTokens <= 32 ? cleanTitle(raw) : cleanLlmOutput(raw);
+      return prompt.maxTokens <= 32
+          ? cleanTitle(raw)
+          : cleanLlmOutput(raw, preserveLineBreaks: prompt.preserveLineBreaks);
     } on GeminiSummaryProviderException {
       rethrow;
     } on TimeoutException {

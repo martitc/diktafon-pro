@@ -20,6 +20,53 @@ Transcript transcriptOf(List<String> lines) => Transcript(
 
 void main() {
   group('prompt building', () {
+    test(
+      'long memos include the whole transcript and preserve bullet lines',
+      () async {
+        final t = transcriptOf([
+          'Inici de la reunió',
+          List.filled(7000, 'paraula').join(' '),
+          'Acció acordada al final',
+        ]);
+        final prompts = <LlmPrompt>[];
+        final summary = await summarizeMemoContent(
+          t,
+          languageCode: 'ca',
+          complete: (prompt) async {
+            prompts.add(prompt);
+            return '• Acord ${prompts.length}\n• Pas següent';
+          },
+        );
+
+        expect(prompts.length, greaterThan(1));
+        expect(prompts.first.user, contains('Inici de la reunió'));
+        expect(prompts.last.user, contains('Acció acordada al final'));
+        for (final prompt in prompts) {
+          expect(prompt.user, contains('Catalan'));
+          expect(prompt.preserveLineBreaks, isTrue);
+          expect(estimateTokens(prompt.user), lessThan(3500));
+        }
+        final textSent = prompts.map((p) => p.user).join();
+        expect(RegExp(r'\bparaula\b').allMatches(textSent).length, 7000);
+        expect(summary, startsWith('• Acord 1\n• Pas següent\n'));
+        expect(summary, endsWith('• Acord ${prompts.length}\n• Pas següent'));
+      },
+    );
+
+    test('a short memo still uses a single sentence', () async {
+      final summary = await summarizeMemoContent(
+        transcriptOf(['Revisar el presupuesto']),
+        languageCode: 'es',
+        complete: (prompt) async {
+          expect(prompt.user, contains('Spanish'));
+          expect(prompt.user, contains('one short sentence'));
+          expect(prompt.preserveLineBreaks, isFalse);
+          return 'Hay que revisar el presupuesto.';
+        },
+      );
+      expect(summary, 'Hay que revisar el presupuesto.');
+    });
+
     test('memo prompt carries the transcript and pins the output language', () {
       final prompt = memoSummaryPrompt(
         transcriptOf(['koupit mléko a chleba']),
@@ -306,6 +353,16 @@ void main() {
   });
 
   group('output cleanup', () {
+    test('structured summaries keep each bullet on its own line', () {
+      expect(
+        cleanLlmOutput(
+          '<think>omitted</think>\r\n• Acord  tècnic\n\n - Data de revisió',
+          preserveLineBreaks: true,
+        ),
+        '• Acord tècnic\n- Data de revisió',
+      );
+    });
+
     test('strips closed think blocks and surrounding whitespace', () {
       expect(
         cleanLlmOutput('<think>\nhmm\n</think>\n\n  Koupit mléko.  '),

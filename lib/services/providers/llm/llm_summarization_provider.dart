@@ -45,36 +45,32 @@ class LocalLlmSummarizationProvider implements SummarizationProvider {
       _models.download(_model, onProgress: onProgress);
 
   @override
-  Future<String> summarizeMemo(
-    Transcript t, {
-    required String languageCode,
-  }) async {
-    final out = await _run(
-      memoSummaryPrompt(
+  Future<String> summarizeMemo(Transcript t, {required String languageCode}) =>
+      summarizeMemoContent(
         t,
         languageCode: languageCode,
         instructions: instructions,
-      ),
-    );
-    return cleanLlmOutput(out);
-  }
+        complete: _completeSummary,
+      );
 
   @override
   Future<String> updateCassetteSummary({
     required String? previousSummary,
     required List<MemoDigest> newMemos,
     required String languageCode,
-  }) async {
-    final out = await _run(
-      cassetteSummaryPrompt(
-        previousSummary: previousSummary,
-        newMemos: newMemos,
-        languageCode: languageCode,
-        instructions: instructions,
-      ),
-    );
-    return cleanLlmOutput(out);
-  }
+  }) => _completeSummary(
+    cassetteSummaryPrompt(
+      previousSummary: previousSummary,
+      newMemos: newMemos,
+      languageCode: languageCode,
+      instructions: instructions,
+    ),
+  );
+
+  Future<String> _completeSummary(LlmPrompt prompt) async => cleanLlmOutput(
+    await _run(prompt),
+    preserveLineBreaks: prompt.preserveLineBreaks,
+  );
 
   @override
   Future<String> suggestTitle(

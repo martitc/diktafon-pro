@@ -755,21 +755,31 @@ class JobQueue {
       return;
     }
 
-    final language = await _languageFor(contributing.first.$1.detectedLang);
-    final summary = matchChineseScript(
-      (await _summarization().updateCassetteSummary(
-        previousSummary: null,
-        newMemos: [
-          for (final (row, text) in contributing)
-            MemoDigest(
-              memoSummary: text,
-              createdAt: DateTime.fromMillisecondsSinceEpoch(row.createdAt),
-            ),
-        ],
-        languageCode: language,
-      )).trim(),
-      language,
-    );
+    final (firstMemo, firstText) = contributing.first;
+    final language = await _languageFor(firstMemo.detectedLang);
+    // A structured summary already covers all sections of its recording.
+    // With no other text on the tape it can serve as the overview directly.
+    final reuseSummary =
+        contributing.length == 1 &&
+        (firstMemo.memoSummary?.contains('\n') ?? false);
+    final summary = reuseSummary
+        ? firstText
+        : matchChineseScript(
+            (await _summarization().updateCassetteSummary(
+              previousSummary: null,
+              newMemos: [
+                for (final (row, text) in contributing)
+                  MemoDigest(
+                    memoSummary: text,
+                    createdAt: DateTime.fromMillisecondsSinceEpoch(
+                      row.createdAt,
+                    ),
+                  ),
+              ],
+              languageCode: language,
+            )).trim(),
+            language,
+          );
     if (summary.isEmpty) return;
 
     await _cassettes.setSummary(cassetteId, summary);

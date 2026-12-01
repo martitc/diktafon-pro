@@ -34,6 +34,7 @@ class SettingsScreen extends ConsumerWidget {
     'en': 'English',
     'fr': 'Français',
     'es': 'Español',
+    'ca': 'Català',
     'pt': 'Português',
     'de': 'Deutsch',
     'pl': 'Polski',
