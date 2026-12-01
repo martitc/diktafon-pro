@@ -353,7 +353,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get aboutBody =>
-      'Diktafon Pro słucha, zapisuje i podsumowuje prosto w Twoim telefonie.\n\nNagrania, transkrypcje i podsumowania nigdy nie opuszczają urządzenia. Nie ma konta, chmury ani analityki. Dane wychodzą tylko przez kopię lub eksport, które uruchamiasz samodzielnie.';
+      'Możesz transkrybować i streszczać nagrania na swoim urządzeniu. Jeśli wybierzesz w ustawieniach usługę chmurową, nagranie trafi do Gemini w celu transkrypcji, a tekst transkrypcji do Gemini lub ChatGPT w celu streszczenia.';
 
   @override
   String get aboutOpenSource =>
@@ -421,7 +421,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get firstRunIntro =>
-      'Słucha, zapisuje i podsumowuje prosto w Twoim telefonie. Nagrania, transkrypcje i podsumowania **nigdy nie opuszczają tego urządzenia**. Nie ma konta ani chmury.';
+      'Możesz transkrybować i streszczać nagrania na swoim urządzeniu. Jeśli wybierzesz w ustawieniach usługę chmurową, nagranie trafi do Gemini w celu transkrypcji, a tekst transkrypcji do Gemini lub ChatGPT w celu streszczenia.';
 
   @override
   String get firstRunSetupHeader => 'Konfiguracja początkowa';

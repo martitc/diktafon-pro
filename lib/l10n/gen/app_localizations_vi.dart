@@ -340,7 +340,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get aboutBody =>
-      'Diktafon Pro nghe, ghi chép và tóm tắt ngay trên điện thoại của bạn.\n\nBản thu, bản chép lời và tóm tắt không bao giờ rời khỏi thiết bị. Không có tài khoản, không đám mây và không phân tích dữ liệu. Dữ liệu chỉ rời khỏi thiết bị khi chính bạn sao lưu hoặc xuất.';
+      'Bạn có thể chép lời và tóm tắt ngay trên thiết bị. Nếu chọn dịch vụ đám mây trong phần Cài đặt, âm thanh sẽ được gửi đến Gemini để chép lời. Văn bản chép lời được gửi đến Gemini hoặc ChatGPT để tóm tắt.';
 
   @override
   String get aboutOpenSource => 'Diktafon Pro miễn phí và mã nguồn mở:';
@@ -407,7 +407,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get firstRunIntro =>
-      'Ứng dụng nghe, ghi chép và tóm tắt ngay trên điện thoại của bạn. Bản thu, bản chép lời và tóm tắt **không bao giờ rời khỏi thiết bị này**. Không có tài khoản và không có đám mây.';
+      'Bạn có thể chép lời và tóm tắt ngay trên thiết bị. Nếu chọn dịch vụ đám mây trong phần Cài đặt, âm thanh sẽ được gửi đến Gemini để chép lời. Văn bản chép lời được gửi đến Gemini hoặc ChatGPT để tóm tắt.';
 
   @override
   String get firstRunSetupHeader => 'Thiết lập lần đầu';

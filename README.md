@@ -156,7 +156,7 @@ gh attestation verify diktafon-<version>-android-arm64-v8a.apk --repo martitc/di
 
 Prerequisites:
 
-- **Flutter 3.44.5** (stable) — newer versions may work but are untested.
+- **Flutter 3.47.8** — the version used by the release workflow.
 - **Linux target:** clang, cmake, ninja-build, pkg-config, libgtk-3-dev
   (plus the runtime packages above).
 - **Android target:** Android SDK with NDK 28.2.13676358 and Java 17.

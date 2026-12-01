@@ -145,6 +145,29 @@ void main() {
   });
 
   test(
+    'a transcript-only import recovers a broken duration from its timings',
+    () async {
+      final dir = Directory('${work.path}/transcript-only')..createSync();
+      File('${dir.path}/cassette.json').writeAsStringSync(
+        jsonEncode({
+          'formatVersion': 1,
+          'memos': [
+            {
+              'durationMs': -100,
+              'transcript': words(['survived']).toJson(),
+            },
+          ],
+        }),
+      );
+
+      final result = await importer.importDirectory(dir);
+
+      expect(result.memos, 1);
+      expect((await db.select(db.memos).get()).single.durationMs, 1000);
+    },
+  );
+
+  test(
     'zip round trip: rows, audio, enrichment and timestamps survive',
     () async {
       final audio = makeAudio('src.m4a');

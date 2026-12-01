@@ -341,7 +341,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get aboutBody =>
-      'Diktafon Pro mendengarkan, menulis, dan meringkas langsung di ponsel Anda.\n\nRekaman, transkrip, dan ringkasan tidak pernah meninggalkan perangkat. Tidak ada akun, tidak ada cloud, dan tidak ada analitik. Data hanya keluar lewat pencadangan atau ekspor yang Anda lakukan sendiri.';
+      'Anda dapat membuat transkripsi dan ringkasan di perangkat. Jika Anda memilih layanan cloud di Pengaturan, Gemini menerima audio untuk ditranskripsikan. Gemini atau ChatGPT menerima teks transkripsi untuk diringkas.';
 
   @override
   String get aboutOpenSource => 'Diktafon Pro gratis dan bersumber terbuka:';
@@ -408,7 +408,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get firstRunIntro =>
-      'Aplikasi ini mendengarkan, menulis, dan meringkas langsung di ponsel Anda. Rekaman, transkrip, dan ringkasan **tidak pernah meninggalkan perangkat ini**. Tidak ada akun dan tidak ada cloud.';
+      'Anda dapat membuat transkripsi dan ringkasan di perangkat. Jika Anda memilih layanan cloud di Pengaturan, Gemini menerima audio untuk ditranskripsikan. Gemini atau ChatGPT menerima teks transkripsi untuk diringkas.';
 
   @override
   String get firstRunSetupHeader => 'Penyiapan awal';

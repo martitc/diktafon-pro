@@ -670,7 +670,7 @@ abstract class AppLocalizations {
   /// No description provided for @aboutBody.
   ///
   /// In en, this message translates to:
-  /// **'Diktafon Pro listens, writes and summarises right here on your phone.\n\nRecordings, transcripts and summaries never leave the device. There is no account, no cloud and no analytics. The only way data leaves is a backup or export you start yourself.'**
+  /// **'You can transcribe and summarise on your device. If you choose a cloud provider in Settings, Gemini receives audio for transcription. Gemini or ChatGPT receives transcript text for summaries.'**
   String get aboutBody;
 
   /// No description provided for @aboutOpenSource.
@@ -766,7 +766,7 @@ abstract class AppLocalizations {
   /// The **…** span is rendered bold; keep exactly one such span.
   ///
   /// In en, this message translates to:
-  /// **'It listens, writes and summarises right here on your phone. Recordings, transcripts and summaries **never leave this device**. There is no account and no cloud.'**
+  /// **'You can transcribe and summarise on your device. If you choose a cloud provider in Settings, Gemini receives audio for transcription. Gemini or ChatGPT receives transcript text for summaries.'**
   String get firstRunIntro;
 
   /// No description provided for @firstRunSetupHeader.

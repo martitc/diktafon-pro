@@ -98,6 +98,7 @@ class FakeGlue extends RecordingForegroundGlue {
 
   /// Lets the abort test act while the service start is "in flight".
   Completer<void>? gate;
+  Completer<void>? stopGate;
 
   @override
   Future<bool> start({
@@ -112,7 +113,10 @@ class FakeGlue extends RecordingForegroundGlue {
   }
 
   @override
-  Future<void> stop() async => stops++;
+  Future<void> stop() async {
+    stops++;
+    await stopGate?.future;
+  }
 }
 
 void main() {
@@ -226,6 +230,33 @@ void main() {
       expect(glue.stops, greaterThanOrEqualTo(1));
       expect(container.read(recordingControllerProvider).isRecording, isFalse);
     });
+
+    test(
+      'a new recording waits until the previous stop has finished',
+      () async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.android;
+        expect(
+          await controller().start(cassetteId),
+          RecordStartOutcome.started,
+        );
+        final gate = glue.stopGate = Completer<void>();
+        final stopping = controller().stop();
+        while (glue.stops == 0) {
+          await Future<void>.delayed(const Duration(milliseconds: 1));
+        }
+        try {
+          expect(
+            await controller().start(cassetteId),
+            RecordStartOutcome.ignored,
+          );
+        } finally {
+          gate.complete();
+          await stopping;
+        }
+        expect(glue.starts, 1);
+        expect(glue.stops, 1);
+      },
+    );
 
     test('abort during the service start discards the capture', () async {
       debugDefaultTargetPlatformOverride = TargetPlatform.android;

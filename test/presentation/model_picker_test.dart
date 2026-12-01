@@ -40,6 +40,9 @@ void main() {
       // Two chunks with a hold in between so the test can observe the
       // "downloading" state deterministically.
       try {
+        request.response
+          ..bufferOutput = false
+          ..contentLength = payload.length;
         request.response.add(payload.sublist(0, 10));
         await request.response.flush();
         await chunkGate.stream.first;
@@ -116,8 +119,11 @@ void main() {
     // real IO); the dialog follows along through the manager's stream.
     late Future<void> download;
     await tester.runAsync(() async {
+      final receivedBytes = manager.changes.firstWhere(
+        (_) => manager.stateOf(spec).progress > 0,
+      );
       download = manager.download(spec);
-      await Future<void>.delayed(const Duration(milliseconds: 150));
+      await receivedBytes.timeout(const Duration(seconds: 10));
     });
     await tester.pump();
     await tester.pump();

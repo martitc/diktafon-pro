@@ -18,7 +18,7 @@ import '../../domain/models.dart';
 import 'wav_repair.dart';
 
 /// The marker sits right next to the capture: `<memoId>.wav.capture`.
-String captureMarkerPath(String wavPath) => '$wavPath.capture';
+String captureMarkerPath(String wavPath) => '$wavPath$captureMarkerSuffix';
 
 /// Written by the recorder the moment capture starts.
 Future<void> writeCaptureMarker({
@@ -75,8 +75,8 @@ class CaptureRecovery {
     final root = Directory(_files.rootPath);
     if (!await root.exists()) return 0;
     final markers = <File>[];
-    await for (final entry in root.list(recursive: true)) {
-      if (entry is File && entry.path.endsWith('.wav.capture')) {
+    await for (final entry in root.list(recursive: true, followLinks: false)) {
+      if (entry is File && entry.path.endsWith('.wav$captureMarkerSuffix')) {
         markers.add(entry);
       }
     }
@@ -88,8 +88,8 @@ class CaptureRecovery {
       try {
         if (await _recoverOne(marker, existing)) recovered++;
       } catch (_) {
-        // A marker that fails to parse or insert is dropped with its
-        // capture cleaned up by the next sweep — never crash the launch.
+        // A storage or database error can be transient. Retain the marker
+        // and its WAV for another recovery attempt at the next launch.
       }
     }
     return recovered;
@@ -98,20 +98,20 @@ class CaptureRecovery {
   Future<bool> _recoverOne(File marker, Set<String> existingMemoIds) async {
     final wavPath = marker.path.substring(
       0,
-      marker.path.length - '.capture'.length,
+      marker.path.length - captureMarkerSuffix.length,
     );
-    Map<String, dynamic>? data;
+    final contents = await marker.readAsString();
+    Object? data;
     try {
-      data = (jsonDecode(await marker.readAsString()) as Map)
-          .cast<String, dynamic>();
-    } catch (_) {
-      data = null;
+      data = jsonDecode(contents);
+    } on FormatException {
+      // Unparseable markers are removed below.
     }
-    final memoId = data?['memoId'] as String?;
-    final cassetteId = data?['cassetteId'] as String?;
-    final startedAt = data?['startedAt'] as int?;
+    final memoId = data is Map ? data['memoId'] : null;
+    final cassetteId = data is Map ? data['cassetteId'] : null;
+    final startedAt = data is Map ? data['startedAt'] : null;
 
-    if (memoId == null || cassetteId == null) {
+    if (memoId is! String || cassetteId is! String) {
       await marker.delete(); // unreadable marker — nothing to recover
       return false;
     }
@@ -137,7 +137,8 @@ class CaptureRecovery {
     // Mirror a normal stop (D7): createdAt is when the capture *ended* —
     // for a killed one, its start plus however much audio hit the disk.
     final createdAt = DateTime.fromMillisecondsSinceEpoch(
-      (startedAt ?? DateTime.now().millisecondsSinceEpoch) + info.durationMs,
+      (startedAt is int ? startedAt : DateTime.now().millisecondsSinceEpoch) +
+          info.durationMs,
     );
     await _memos.insert(
       Memo(

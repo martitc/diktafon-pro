@@ -29,11 +29,10 @@
 
 ## Local patches (re-apply on every engine upgrade)
 
-The vendored trees are otherwise pristine, but carry three deliberate
-Diktafon patches — all marked with a `Diktafon patch` comment at the site
-and motivated by design.md §6.5 (UI-thread starvation → Android
-input-dispatch ANRs; the build is OpenMP-free, see `GGML_OPENMP OFF` in
-`CMakeLists.txt`, so ggml's internal threadpool is the only compute pool):
+The vendored trees carry the following local patches, marked with
+`Diktafon patch` at each site. The threadpool patches address Android UI
+thread starvation (design.md §6.5). The build uses ggml's internal
+threadpool with `GGML_OPENMP OFF` in `CMakeLists.txt`.
 
 1. `llama.cpp/ggml/src/ggml-cpu/ggml-cpu.c` — the thread priority/affinity
    block compiles on Android too (`__gnu_linux__ || __ANDROID__`; bionic
@@ -47,10 +46,13 @@ input-dispatch ANRs; the build is OpenMP-free, see `GGML_OPENMP OFF` in
    sched, VAD, and misc computes). Without it, every non-OpenMP compute
    spawns a disposable pool at default params (hybrid busy-poll, normal
    priority) — per encoder pass and per decoded token.
-3. (No llama patch needed — `llama_attach_threadpool()` is public; the shim
-   uses it.)
+3. `whisper.cpp/src/whisper.cpp` — `whisper_full_with_state()` reuses the
+   cross-attention cache from automatic language detection for the first
+   decode window when both passes use the same offset and audio context.
+   The encoder callback and subsequent windows retain their original path.
 
-The shims create the pools with `poll=0` (sleep between graphs, no
+The llama shim uses the public `llama_attach_threadpool()` API. Both
+shims create the pools with `poll=0` (sleep between graphs, no
 busy-spin) and `GGML_SCHED_PRIO_LOW`, and additionally background the
 *calling* thread for the duration of each engine call on Android
 (`src/dk_thread_bg.h` — thread 0 of every compute is the caller).

@@ -387,6 +387,27 @@ void main() {
     });
 
     test(
+      'a new silent memo leaves the existing cassette summary alone',
+      () async {
+        await seedTranscribed('spoken', jobCreatedAt: 1);
+        await queue.drain();
+        expect(llm.cassetteCalls, 1);
+        final summary = (await cassetteRow()).summary;
+        expect(summary, isNotNull);
+
+        engine.result = const Transcript(languageCode: 'en', segments: []);
+        await seedMemo('silent');
+        await queue.enqueueTranscription('silent');
+        await queue.drain();
+
+        expect((await memoRow('silent')).status, 'ready');
+        expect((await cassetteRow()).summary, summary);
+        expect(llm.cassetteCalls, 1);
+        expect(await jobs(), isEmpty);
+      },
+    );
+
+    test(
       'transient failures retry with attempts; success on 3rd try',
       () async {
         engine.failuresBeforeSuccess = 2;
@@ -648,6 +669,51 @@ void main() {
       expect(engine.calls, 1);
       expect((await memoRow('m1')).status, 'ready');
     });
+
+    test(
+      'a pending WAV conversion cannot hide missing transcription work',
+      () async {
+        await seedMemo('m1');
+        engine.status = ModelStatus.notInstalled;
+        await db
+            .into(db.jobs)
+            .insert(
+              const JobRow(
+                id: 'existing-transcode',
+                type: 'transcodeAudio',
+                targetId: 'm1',
+                status: 'queued',
+                attempts: 0,
+                createdAt: 1,
+              ),
+            );
+        await queue.drain();
+
+        expect(
+          (await jobs()).map((job) => job.type),
+          unorderedEquals([
+            JobType.transcribe.name,
+            JobType.transcodeAudio.name,
+          ]),
+        );
+      },
+    );
+
+    test(
+      'a stranded retranscription preserves the previous text and retries',
+      () async {
+        await seedMemo('m1');
+        final old = longTranscript('cs', const ['ahoj']);
+        await memos.setTranscript('m1', old, MemoStatus.transcribing);
+        engine.status = ModelStatus.notInstalled;
+        await queue.drain();
+
+        final row = await memoRow('m1');
+        expect(row.status, 'stored');
+        expect(row.transcript, contains('ahoj'));
+        expect((await jobs()).single.type, JobType.transcribe.name);
+      },
+    );
 
     test('a stranded transcribing memo resets and requeues', () async {
       await seedMemo('m1');

@@ -6850,6 +6850,9 @@ int whisper_full_with_state(
         }
     }
 
+    // Diktafon patch: language detection at offset zero populates the cross-attention
+    // cache. Keep that encoding for the first window at the same audio context.
+    bool reuse_first_encoding = false;
     // auto-detect language if not specified
     if (params.language == nullptr || strlen(params.language) == 0 || strcmp(params.language, "auto") == 0 || params.detect_language) {
         std::vector<float> probs(whisper_lang_max_id() + 1, 0.0f);
@@ -6866,6 +6869,7 @@ int whisper_full_with_state(
         if (params.detect_language) {
             return 0;
         }
+        reuse_first_encoding = params.audio_ctx == state->exp_n_audio_ctx && !params.encoder_begin_callback;
     }
 
     if (params.token_timestamps) {
@@ -7058,8 +7062,14 @@ int whisper_full_with_state(
             }
         }
 
-        // encode audio features starting at offset seek
-        if (!whisper_encode_internal(*ctx, *state, seek, params.n_threads, params.abort_callback, params.abort_callback_user_data)) {
+        // Encode audio features starting at offset seek, or use the encoding
+        // above once. Both paths check cancellation before decoding.
+        const bool reuse_encoding = reuse_first_encoding && seek == 0;
+        reuse_first_encoding = false;
+        const bool encoded = reuse_encoding
+            ? !(params.abort_callback && params.abort_callback(params.abort_callback_user_data))
+            : whisper_encode_internal(*ctx, *state, seek, params.n_threads, params.abort_callback, params.abort_callback_user_data);
+        if (!encoded) {
             WHISPER_LOG_ERROR("%s: failed to encode\n", __func__);
             return -6;
         }

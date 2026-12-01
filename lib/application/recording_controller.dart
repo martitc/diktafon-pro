@@ -77,7 +77,7 @@ class RecordingController extends Notifier<RecordingState> {
   /// the OS prompt).
   Future<RecordStartOutcome> start(String cassetteId) async {
     final recorder = ref.read(recorderServiceProvider);
-    if (state.isRecording || _startingIn != null) {
+    if (state.isRecording || _startingIn != null || _stopping) {
       return RecordStartOutcome.ignored;
     }
     _startingIn = cassetteId;
@@ -178,9 +178,14 @@ class RecordingController extends Notifier<RecordingState> {
     _ticker = null;
     try {
       final recorder = ref.read(recorderServiceProvider);
-      final result = await recorder.stop();
+      final foreground = ref.read(recordingForegroundGlueProvider);
+      final RecordingResult result;
+      try {
+        result = await recorder.stop();
+      } finally {
+        await foreground.stop();
+      }
       state = RecordingState.idle;
-      await ref.read(recordingForegroundGlueProvider).stop();
 
       await ref
           .read(memoRepositoryProvider)
@@ -196,7 +201,6 @@ class RecordingController extends Notifier<RecordingState> {
       _stopping = false;
       // Whatever failed above, the UI must never stay frozen mid-recording.
       if (state.isRecording) state = RecordingState.idle;
-      unawaited(ref.read(recordingForegroundGlueProvider).stop());
     }
   }
 }

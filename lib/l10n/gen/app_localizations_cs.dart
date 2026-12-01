@@ -346,7 +346,7 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get aboutBody =>
-      'Diktafon Pro poslouchá, zapisuje a shrnuje přímo ve vašem telefonu.\n\nNahrávky, přepisy ani souhrny nikdy neopustí zařízení. Žádný účet, žádný cloud, žádná analytika. Data odcházejí jen zálohou nebo exportem, který spustíte sami.';
+      'Přepis i souhrny můžete vytvářet přímo v zařízení. Pokud v nastavení zvolíte cloudovou službu, Gemini dostane zvuk k přepisu a Gemini nebo ChatGPT dostane text přepisu ke shrnutí.';
 
   @override
   String get aboutOpenSource =>
@@ -414,7 +414,7 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get firstRunIntro =>
-      'Poslouchá, zapisuje a shrnuje přímo ve vašem telefonu. Nahrávky, přepisy a souhrny **nikdy neopustí toto zařízení**. Žádný účet, žádný cloud.';
+      'Přepis i souhrny můžete vytvářet přímo v zařízení. Pokud v nastavení zvolíte cloudovou službu, Gemini dostane zvuk k přepisu a Gemini nebo ChatGPT dostane text přepisu ke shrnutí.';
 
   @override
   String get firstRunSetupHeader => 'Počáteční nastavení';

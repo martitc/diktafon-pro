@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:just_audio/just_audio.dart';
 import 'package:record/record.dart';
@@ -134,7 +135,11 @@ class RecorderService {
       // launch recovery would (§14). Duration probing falls back to wall
       // clock below.
       recordedPath = path;
-      await repairWav(path);
+      try {
+        await repairWav(path);
+      } on FileSystemException {
+        // Keep the original file and marker even if repair cannot write it.
+      }
     }
     _activeMemoId = null;
     _activePath = null;

@@ -13,10 +13,13 @@ import 'dart:ui' as ui;
 
 import 'package:diktafon/app.dart';
 import 'package:diktafon/application/providers.dart';
+import 'package:diktafon/application/recording_controller.dart';
 import 'package:diktafon/data/db/database.dart';
 import 'package:diktafon/data/files/audio_file_store.dart';
+import 'package:diktafon/domain/models.dart';
 import 'package:diktafon/presentation/widgets/cassette_card.dart';
 import 'package:diktafon/presentation/widgets/deck.dart';
+import 'package:diktafon/services/notifications/activity_center.dart';
 import 'package:diktafon/services/providers/llm/llm_model_manager.dart';
 import 'package:diktafon/services/providers/whisper/whisper_model_manager.dart';
 import 'package:drift/native.dart';
@@ -28,6 +31,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:just_audio_media_kit/just_audio_media_kit.dart';
 
 import 'test_env.dart';
+import 'tone_wav.dart';
 
 final _boundaryKey = GlobalKey();
 late Directory _workDir;
@@ -40,12 +44,13 @@ Directory get _shotDir {
 
 Future<void> _shot(WidgetTester tester, String name) async {
   await _settle(tester);
-  final boundary = _boundaryKey.currentContext!.findRenderObject()
-      as RenderRepaintBoundary;
+  final boundary =
+      _boundaryKey.currentContext!.findRenderObject() as RenderRepaintBoundary;
   final image = await boundary.toImage();
   final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-  File('${_shotDir.path}/$name.png')
-      .writeAsBytesSync(bytes!.buffer.asUint8List());
+  File(
+    '${_shotDir.path}/$name.png',
+  ).writeAsBytesSync(bytes!.buffer.asUint8List());
 }
 
 /// pumpAndSettle never settles while looping animations (shimmer, rec pulse)
@@ -81,35 +86,58 @@ void main() {
     }
   });
 
-  testWidgets('M1: create cassette → record → play back → settings',
-      (tester) async {
+  testWidgets('M1: create cassette → record → play back → settings', (
+    tester,
+  ) async {
     final db = AppDatabase.forTesting(
-        NativeDatabase(File('${_workDir.path}/diktafon.db')));
+      NativeDatabase(File('${_workDir.path}/diktafon.db')),
+    );
     final audioDir = Directory('${_workDir.path}/audio')
       ..createSync(recursive: true);
-    final container = ProviderContainer(overrides: [
-      appDatabaseProvider.overrideWithValue(db),
-      audioFileStoreProvider.overrideWithValue(AudioFileStore(audioDir)),
-      // No models installed — this flow exercises the pre-provisioning UX.
-      whisperModelManagerProvider.overrideWithValue(WhisperModelManager(
-          Directory('${_workDir.path}/models/whisper')..createSync(recursive: true))),
-      llmModelManagerProvider.overrideWithValue(LlmModelManager(
-          Directory('${_workDir.path}/models/llm')..createSync(recursive: true))),
-    ]);
-    addTearDown(container.dispose);
+    final container = ProviderContainer(
+      overrides: [
+        appDatabaseProvider.overrideWithValue(db),
+        audioFileStoreProvider.overrideWithValue(AudioFileStore(audioDir)),
+        activityCenterProvider.overrideWithValue(
+          ActivityCenter(File('${_workDir.path}/activity.json')),
+        ),
+        // No models installed — this flow exercises the pre-provisioning UX.
+        whisperModelManagerProvider.overrideWithValue(
+          WhisperModelManager(
+            Directory('${_workDir.path}/models/whisper')
+              ..createSync(recursive: true),
+          ),
+        ),
+        llmModelManagerProvider.overrideWithValue(
+          LlmModelManager(
+            Directory('${_workDir.path}/models/llm')
+              ..createSync(recursive: true),
+          ),
+        ),
+      ],
+    );
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+      container.dispose();
+      await db.close();
+    });
 
     // M4: skip the first-run flow — this test exercises the app proper.
-    await db.into(db.settingsEntries).insert(
-        const SettingRow(key: 'firstRunDone', value: '1'));
+    await db
+        .into(db.settingsEntries)
+        .insert(const SettingRow(key: 'firstRunDone', value: '1'));
 
-    await tester.pumpWidget(UncontrolledProviderScope(
-      container: container,
-      child: RepaintBoundary(key: _boundaryKey, child: const DiktafonApp()),
-    ));
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: RepaintBoundary(key: _boundaryKey, child: const DiktafonApp()),
+      ),
+    );
     await _settle(tester);
 
     // — Home, empty state —
-    expect(find.text('DIKTAFON'), findsOneWidget);
+    expect(find.text('DIKTAFON PRO'), findsOneWidget);
     expect(find.textContaining('No cassettes yet'), findsOneWidget);
     await _shot(tester, '01-home-empty');
 
@@ -122,7 +150,17 @@ void main() {
 
     // — Record a real memo (~4 s through the actual microphone) —
     await tester.tap(_key(DeckGlyph.record));
-    await _settle(tester);
+    final deadline = DateTime.now().add(const Duration(seconds: 8));
+    while (!container.read(recordingControllerProvider).isRecording &&
+        DateTime.now().isBefore(deadline)) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(
+      container.read(recordingControllerProvider).isRecording,
+      isTrue,
+      reason:
+          'The emulator must grant microphone permission and start recording',
+    );
     expect(find.textContaining('RECORDING MEMO 1'), findsOneWidget);
     await Future<void>.delayed(const Duration(seconds: 4));
     await _settle(tester, frames: 4);
@@ -133,15 +171,19 @@ void main() {
     await Future<void>.delayed(const Duration(seconds: 2));
     await _settle(tester);
     expect(find.text('MEMO 1 / 1'), findsOneWidget);
-    expect(find.textContaining('waiting for the transcription model'),
-        findsOneWidget);
+    expect(
+      find.textContaining('waiting for the transcription model'),
+      findsOneWidget,
+    );
     await _shot(tester, '04-cassette-one-memo');
 
-    final tapeAfterRecording =
-        container.read(tapePlayerProvider).tape;
+    final tapeAfterRecording = container.read(tapePlayerProvider).tape;
     expect(tapeAfterRecording.memoCount, 1);
-    expect(tapeAfterRecording.totalDurationMs, greaterThan(2000),
-        reason: 'recorded ~4s of audio; duration must be probed from file');
+    expect(
+      tapeAfterRecording.totalDurationMs,
+      greaterThan(2000),
+      reason: 'recorded ~4s of audio; duration must be probed from file',
+    );
 
     // — Play back over the global timeline —
     await tester.tap(_key(DeckGlyph.play));
@@ -149,8 +191,11 @@ void main() {
     await _settle(tester, frames: 4);
     final playback = container.read(tapePlayerProvider).state;
     expect(playback.playing, isTrue);
-    expect(playback.globalMs, greaterThan(0),
-        reason: 'the playhead must advance during playback');
+    expect(
+      playback.globalMs,
+      greaterThan(0),
+      reason: 'the playhead must advance during playback',
+    );
     await _shot(tester, '05-playing');
     await tester.tap(_key(DeckGlyph.pause));
     await _settle(tester);
@@ -161,8 +206,11 @@ void main() {
     await _settle(tester);
     final card = tester.widget<CassetteCard>(find.byType(CassetteCard));
     expect(card.overview.memoCount, 1);
-    expect(card.overview.cassette.label, isNull,
-        reason: 'label stays a placeholder until summarization names it');
+    expect(
+      card.overview.cassette.label,
+      isNull,
+      reason: 'label stays a placeholder until summarization names it',
+    );
     await _shot(tester, '06-home-one-cassette');
 
     // — Settings, light and dark —
@@ -184,58 +232,74 @@ void main() {
     await _shot(tester, '09-home-light');
   });
 
-  testWidgets('switching cassettes never leaks the timeline position',
-      (tester) async {
+  testWidgets('switching cassettes never leaks the timeline position', (
+    tester,
+  ) async {
     final db = AppDatabase.forTesting(
-        NativeDatabase(File('${_workDir.path}/diktafon.db')));
+      NativeDatabase(File('${_workDir.path}/switching.db')),
+    );
     final audioDir = Directory('${_workDir.path}/audio')
       ..createSync(recursive: true);
-    final container = ProviderContainer(overrides: [
-      appDatabaseProvider.overrideWithValue(db),
-      audioFileStoreProvider.overrideWithValue(AudioFileStore(audioDir)),
-      whisperModelManagerProvider.overrideWithValue(WhisperModelManager(
-          Directory('${_workDir.path}/models/whisper')
-            ..createSync(recursive: true))),
-      llmModelManagerProvider.overrideWithValue(LlmModelManager(
-          Directory('${_workDir.path}/models/llm')
-            ..createSync(recursive: true))),
-    ]);
-    // Like the M1 flow, the db is deliberately never closed: the still-
-    // mounted screens hold live drift streams through teardown, and closing
-    // under them deadlocks the suite. The process exit reclaims it.
-    addTearDown(container.dispose);
+    final container = ProviderContainer(
+      overrides: [
+        appDatabaseProvider.overrideWithValue(db),
+        audioFileStoreProvider.overrideWithValue(AudioFileStore(audioDir)),
+        activityCenterProvider.overrideWithValue(
+          ActivityCenter(File('${_workDir.path}/activity.json')),
+        ),
+        whisperModelManagerProvider.overrideWithValue(
+          WhisperModelManager(
+            Directory('${_workDir.path}/models/whisper')
+              ..createSync(recursive: true),
+          ),
+        ),
+        llmModelManagerProvider.overrideWithValue(
+          LlmModelManager(
+            Directory('${_workDir.path}/models/llm')
+              ..createSync(recursive: true),
+          ),
+        ),
+      ],
+    );
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+      container.dispose();
+      await db.close();
+    });
 
-    await tester.pumpWidget(UncontrolledProviderScope(
-      container: container,
-      child: RepaintBoundary(key: _boundaryKey, child: const DiktafonApp()),
-    ));
+    await db
+        .into(db.settingsEntries)
+        .insert(const SettingRow(key: 'firstRunDone', value: '1'));
+    final cassettes = container.read(cassetteRepositoryProvider);
+    final memos = container.read(memoRepositoryProvider);
+    final a = await cassettes.create();
+    final b = await cassettes.create();
+    for (final cassette in [a, b]) {
+      final audio = File('${audioDir.path}/${cassette.id}.wav');
+      await audio.writeAsBytes(toneWav(hz: 440, seconds: 5));
+      await memos.insert(
+        Memo(
+          id: 'memo-${cassette.id}',
+          cassetteId: cassette.id,
+          filePath: audio.path,
+          durationMs: 5000,
+          createdAt: DateTime(2026, 12, 1),
+          status: MemoStatus.ready,
+        ),
+      );
+    }
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: RepaintBoundary(key: _boundaryKey, child: const DiktafonApp()),
+      ),
+    );
     await _settle(tester);
-
-    // Cassette A (with its memo) carries over from the M1 flow above;
-    // record cassette B so both tapes are non-empty.
-    await tester.tap(_key(DeckGlyph.plus));
-    await _settle(tester);
-    await tester.tap(_key(DeckGlyph.record));
-    await _settle(tester);
-    await Future<void>.delayed(const Duration(seconds: 3));
-    await tester.tap(_key(DeckGlyph.stop));
-    await Future<void>.delayed(const Duration(seconds: 2));
-    await _settle(tester);
-    await tester.tap(find.byTooltip('Back'));
-    await _settle(tester);
-
-    final overviews = await container
-        .read(cassetteRepositoryProvider)
-        .watchOverviews()
-        .first;
-    expect(overviews, hasLength(2));
-    final byAge = [...overviews]..sort(
-        (x, y) => x.cassette.createdAt.compareTo(y.cassette.createdAt));
-    final a = byAge.first.cassette;
-    final b = byAge.last.cassette;
 
     Finder cardOf(String id) => find.byWidgetPredicate(
-        (w) => w is CassetteCard && w.overview.cassette.id == id);
+      (w) => w is CassetteCard && w.overview.cassette.id == id,
+    );
 
     // Park A's playhead mid-tape.
     await tester.tap(cardOf(a.id));
@@ -254,17 +318,34 @@ void main() {
     await _settle(tester);
     await tester.tap(cardOf(b.id));
     await _settle(tester);
-    expect(player.state.globalMs, 0,
-        reason: 'B never played — its playhead starts at the top');
-    expect(player.state.playing, isFalse,
-        reason: 'a switched-to cassette waits for its own play press');
+    expect(
+      player.state.globalMs,
+      0,
+      reason: 'B never played — its playhead starts at the top',
+    );
+    expect(
+      player.state.playing,
+      isFalse,
+      reason: 'a switched-to cassette waits for its own play press',
+    );
 
     // Coming back resumes A at its own remembered spot (session memory).
     await tester.tap(find.byTooltip('Back'));
     await _settle(tester);
     await tester.tap(cardOf(a.id));
     await _settle(tester);
-    expect((player.state.globalMs - posA).abs(), lessThan(300),
-        reason: 'reopening a cassette resumes at its remembered position');
+    expect(
+      (player.state.globalMs - posA).abs(),
+      lessThan(300),
+      reason: 'reopening a cassette resumes at its remembered position',
+    );
+
+    // An empty cassette also replaces the old player's tape.
+    await tester.tap(find.byTooltip('Back'));
+    await _settle(tester);
+    await tester.tap(_key(DeckGlyph.plus));
+    await _settle(tester);
+    expect(player.tape.isEmpty, isTrue);
+    expect(player.state.totalMs, 0);
   });
 }

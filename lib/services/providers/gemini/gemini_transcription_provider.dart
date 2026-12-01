@@ -21,6 +21,7 @@ class GeminiTranscriptionProvider implements TranscriptionProvider {
     PcmDecoder? decoder,
     GeminiAudioChunks? chunks,
     this._apiBase,
+    this._probeDurationMs = probeAudioDurationMs,
   }) : _httpClientFactory = httpClientFactory ?? HttpClient.new,
        _chunks =
            chunks ?? GeminiAudioChunks(decoder: decoder ?? defaultPcmDecoder());
@@ -30,6 +31,11 @@ class GeminiTranscriptionProvider implements TranscriptionProvider {
   final HttpClient Function() _httpClientFactory;
   final GeminiAudioChunks _chunks;
   final Uri? _apiBase;
+  final Future<int?> Function(String path) _probeDurationMs;
+
+  Uri _endpoint(String path) =>
+      _apiBase?.resolve(path) ??
+      Uri.https('generativelanguage.googleapis.com', path);
 
   @override
   String get id => 'gemini/$modelId';
@@ -62,7 +68,7 @@ class GeminiTranscriptionProvider implements TranscriptionProvider {
       throw const GeminiProviderException('missingApiKey');
     }
     if (model.id == 'gemini-3.5-transcribe') {
-      final duration = await probeAudioDurationMs(audio.filePath);
+      final duration = await _probeDurationMs(audio.filePath);
       if (duration != null &&
           duration > const Duration(minutes: 30).inMilliseconds) {
         throw const GeminiProviderException('wordTimestampDurationLimit');
@@ -123,17 +129,19 @@ class GeminiTranscriptionProvider implements TranscriptionProvider {
     cancel.addListener(() => client.close(force: true));
     String? remoteFile;
     try {
-      final uri = await _upload(file, key, client, cancel, onProgress);
-      remoteFile = uri;
+      final upload = await _upload(file, key, client, cancel, onProgress);
+      remoteFile = upload.name;
+      if (cancel.isCancelled) throw const TranscriptionCancelled();
       onProgress?.call(ProcessingStage.processingCloud, null);
       final response = await _jsonRequest(
         client,
-        Uri.https('generativelanguage.googleapis.com', '/v1beta/interactions'),
+        _endpoint('/v1beta/interactions'),
         key,
         {
           'model': modelId,
+          'store': false,
           'input': [
-            {'type': 'audio', 'uri': uri, 'mime_type': _mime(file.path)},
+            {'type': 'audio', 'uri': upload.uri, 'mime_type': _mime(file.path)},
           ],
           'generation_config': {
             'transcription_config': {
@@ -162,10 +170,15 @@ class GeminiTranscriptionProvider implements TranscriptionProvider {
       if (remoteFile != null) {
         final cleanup = _httpClientFactory();
         try {
-          final request = await cleanup.deleteUrl(Uri.parse(remoteFile));
+          final request = await cleanup
+              .deleteUrl(_endpoint('/v1beta/$remoteFile'))
+              .timeout(const Duration(seconds: 8));
           request.followRedirects = false;
           request.headers.set('x-goog-api-key', key);
-          await request.close().timeout(const Duration(seconds: 8));
+          final response = await request.close().timeout(
+            const Duration(seconds: 8),
+          );
+          await response.drain<void>().timeout(const Duration(seconds: 8));
         } catch (_) {}
         cleanup.close(force: true);
       }
@@ -173,7 +186,7 @@ class GeminiTranscriptionProvider implements TranscriptionProvider {
     }
   }
 
-  Future<String> _upload(
+  Future<({String name, String uri})> _upload(
     File file,
     String key,
     HttpClient client,
@@ -183,9 +196,8 @@ class GeminiTranscriptionProvider implements TranscriptionProvider {
     if (cancel.isCancelled) throw const TranscriptionCancelled();
     final length = await file.length();
     final mime = _mime(file.path);
-    final start = await client.postUrl(
-      Uri.https('generativelanguage.googleapis.com', '/upload/v1beta/files'),
-    );
+    final uploadEndpoint = _endpoint('/upload/v1beta/files');
+    final start = await client.postUrl(uploadEndpoint);
     start.followRedirects = false;
     start.headers
       ..set('x-goog-api-key', key)
@@ -207,15 +219,20 @@ class GeminiTranscriptionProvider implements TranscriptionProvider {
         statusCode: started.statusCode,
       );
     }
-    final uploadUrl = started.headers.value('x-goog-upload-url');
+    final returnedUrl = started.headers.value('x-goog-upload-url');
+    final uploadUrl = returnedUrl == null ? null : Uri.tryParse(returnedUrl);
     await started.drain<void>();
-    if (uploadUrl == null) {
+    if (uploadUrl == null ||
+        uploadUrl.scheme != uploadEndpoint.scheme ||
+        uploadUrl.host != uploadEndpoint.host ||
+        uploadUrl.port != uploadEndpoint.port ||
+        uploadUrl.userInfo.isNotEmpty) {
       throw const GeminiProviderException('uploadRejected');
     }
-    final upload = await client.postUrl(Uri.parse(uploadUrl));
+    final upload = await client.postUrl(uploadUrl);
     upload.followRedirects = false;
+    upload.contentLength = length;
     upload.headers
-      ..set('x-goog-api-key', key)
       ..set('X-Goog-Upload-Offset', '0')
       ..set('X-Goog-Upload-Command', 'upload, finalize')
       ..contentType = ContentType(mime.split('/').first, mime.split('/').last);
@@ -232,18 +249,22 @@ class GeminiTranscriptionProvider implements TranscriptionProvider {
       }),
     );
     final response = await upload.close().timeout(const Duration(minutes: 10));
-    if (cancel.isCancelled) throw const TranscriptionCancelled();
     final data = await _readJson(response);
-    final uri = ((data['file'] as Map?)?['uri'] as String?)?.trim();
+    final fileInfo = data['file'];
+    final name = fileInfo is Map ? fileInfo['name'] : null;
+    final uri = fileInfo is Map ? fileInfo['uri'] : null;
     if (response.statusCode < 200 ||
         response.statusCode >= 300 ||
-        uri == null) {
+        name is! String ||
+        !RegExp(r'^files/[a-z0-9-]{1,40}$').hasMatch(name) ||
+        uri is! String ||
+        uri.isEmpty) {
       throw GeminiProviderException(
         'uploadRejected',
         statusCode: response.statusCode,
       );
     }
-    return uri;
+    return (name: name, uri: uri);
   }
 
   Future<Map<String, dynamic>> _jsonRequest(

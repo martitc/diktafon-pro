@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:path_provider/path_provider.dart';
 
+const captureMarkerSuffix = '.capture';
+
 /// Audio layout (§7.1): `<app-documents>/audio/<cassetteId>/<memoId>.<ext>`
 /// — `.wav` while a capture awaits its transcode, `.m4a` after (§6.4). One
 /// file per memo; nothing is ever stitched on disk.
@@ -56,8 +58,22 @@ class AudioFileStore {
   }) async {
     if (!await _root.exists()) return 0;
     var removed = 0;
-    await for (final entry in _root.list(recursive: true)) {
+    await for (final entry in _root.list(recursive: true, followLinks: false)) {
       if (entry is! File) continue;
+      // A capture that recovery could not finish this launch gets another try.
+      if (entry.path.endsWith('.wav') &&
+          await File('${entry.path}$captureMarkerSuffix').exists()) {
+        continue;
+      }
+      if (entry.path.endsWith('.wav$captureMarkerSuffix') &&
+          await File(
+            entry.path.substring(
+              0,
+              entry.path.length - captureMarkerSuffix.length,
+            ),
+          ).exists()) {
+        continue;
+      }
       final name = entry.uri.pathSegments.last;
       final dot = name.lastIndexOf('.');
       final stem = dot > 0 ? name.substring(0, dot) : name;

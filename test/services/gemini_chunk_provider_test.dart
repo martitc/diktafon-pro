@@ -24,6 +24,107 @@ class _Decoder implements PcmDecoder {
 
 void main() {
   test(
+    'dedicated transcription uploads audio, requests no storage and cleans up',
+    () async {
+      final directory = await Directory.systemTemp.createTemp(
+        'gemini-dedicated-',
+      );
+      final audio = await File(
+        '${directory.path}/source.m4a',
+      ).writeAsBytes([1, 2, 3]);
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      final origin = Uri.parse('http://127.0.0.1:${server.port}');
+      addTearDown(() async {
+        await server.close(force: true);
+        await directory.delete(recursive: true);
+      });
+      final requests = <(String, String, String?, int, String)>[];
+      server.listen((request) async {
+        requests.add((
+          request.method,
+          request.uri.path,
+          request.headers.value('x-goog-api-key'),
+          request.contentLength,
+          await utf8.decoder.bind(request).join(),
+        ));
+        switch (request.uri.path) {
+          case '/upload/v1beta/files':
+            request.response.headers.set(
+              'x-goog-upload-url',
+              origin.resolve('/upload-session').toString(),
+            );
+          case '/upload-session':
+            request.response.write(
+              jsonEncode({
+                'file': {
+                  'name': 'files/test-clip',
+                  'uri':
+                      'https://generativelanguage.googleapis.com/v1beta/files/test-clip',
+                },
+              }),
+            );
+          case '/v1beta/interactions':
+            request.response.write(
+              jsonEncode({
+                'status': 'completed',
+                'steps': [
+                  {
+                    'content': [
+                      {
+                        'text': 'Hola',
+                        'annotations': [
+                          {
+                            'type': 'word_info',
+                            'text': 'Hola',
+                            'start_offset': '0.100s',
+                            'end_offset': '0.400s',
+                          },
+                        ],
+                      },
+                    ],
+                  },
+                ],
+              }),
+            );
+          case '/v1beta/files/test-clip':
+            request.response.statusCode = HttpStatus.noContent;
+          default:
+            request.response.statusCode = HttpStatus.notFound;
+        }
+        await request.response.close();
+      });
+      final provider = GeminiTranscriptionProvider(
+        vault: _Vault(),
+        modelId: 'gemini-3.5-transcribe',
+        apiBase: origin.resolve('/v1beta/'),
+        probeDurationMs: (_) async => 450,
+      );
+
+      final result = await provider.transcribe(
+        AudioRef(audio.path),
+        languageCode: 'es',
+      );
+
+      expect(result.plainText, 'Hola');
+      expect(result.segments.single.words.single.startMs, 100);
+      expect(requests.map((r) => (r.$1, r.$2)), [
+        ('POST', '/upload/v1beta/files'),
+        ('POST', '/upload-session'),
+        ('POST', '/v1beta/interactions'),
+        ('DELETE', '/v1beta/files/test-clip'),
+      ]);
+      expect(requests.map((r) => r.$3), [
+        'test-only-key',
+        null,
+        'test-only-key',
+        'test-only-key',
+      ]);
+      expect(requests[1].$4, 3);
+      expect((jsonDecode(requests[2].$5) as Map)['store'], false);
+    },
+  );
+
+  test(
     'production adapter sends bounded WAV requests and resumes at failed part',
     () async {
       final directory = await Directory.systemTemp.createTemp(

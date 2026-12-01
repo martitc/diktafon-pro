@@ -326,7 +326,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get aboutBody =>
-      'Diktafon Pro 的聆听、转写和摘要全都在你的手机上完成。\n\n录音、转写文本和摘要绝不离开设备。没有账户，没有云端，也没有任何分析追踪。数据离开的唯一途径，是你自己发起的备份或导出。';
+      '你可以在设备上完成转写和摘要。如果在设置中选择云服务，音频会发送给 Gemini 进行转写。转写文本会发送给 Gemini 或 ChatGPT 生成摘要。';
 
   @override
   String get aboutOpenSource => 'Diktafon Pro 是自由开源软件：';
@@ -393,7 +393,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get firstRunIntro =>
-      '聆听、转写和摘要全都在你的手机上完成。录音、转写文本和摘要**绝不离开此设备**。没有账户，也没有云端。';
+      '你可以在设备上完成转写和摘要。如果在设置中选择云服务，音频会发送给 Gemini 进行转写。转写文本会发送给 Gemini 或 ChatGPT 生成摘要。';
 
   @override
   String get firstRunSetupHeader => '首次设置';
@@ -1050,7 +1050,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get aboutBody =>
-      'Diktafon Pro 的聆聽、轉錄和摘要全都在你的手機上完成。\n\n錄音、逐字稿和摘要絕不會離開裝置。沒有帳號，沒有雲端，也沒有任何分析追蹤。資料離開的唯一途徑，是你自己啟動的備份或匯出。';
+      '你可以在裝置上完成轉錄和摘要。如果在設定中選擇雲端服務，音訊會傳送給 Gemini 進行轉錄。逐字稿會傳送給 Gemini 或 ChatGPT 產生摘要。';
 
   @override
   String get aboutOpenSource => 'Diktafon Pro 是自由開源軟體：';
@@ -1117,7 +1117,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get firstRunIntro =>
-      '聆聽、轉錄和摘要全都在你的手機上完成。錄音、逐字稿和摘要**絕不會離開這部裝置**。沒有帳號，也沒有雲端。';
+      '你可以在裝置上完成轉錄和摘要。如果在設定中選擇雲端服務，音訊會傳送給 Gemini 進行轉錄。逐字稿會傳送給 Gemini 或 ChatGPT 產生摘要。';
 
   @override
   String get firstRunSetupHeader => '首次設定';
