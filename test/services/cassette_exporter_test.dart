@@ -163,6 +163,19 @@ void main() {
     expect(second.path, '${target.path}/Notes (2)');
   });
 
+  test(
+    'preserves ordinary labels and normalizes unsafe filename characters',
+    () {
+      expect(
+        CassetteExporter.fileSafe('Expedición 10 – 2026'),
+        'Expedición 10 – 2026',
+      );
+      expect(CassetteExporter.fileSafe('Viaje\n de\t julio'), 'Viaje de julio');
+      expect(CassetteExporter.fileSafe('Notas finales...'), 'Notas finales');
+      expect(CassetteExporter.fileSafe('..'), 'cassette');
+    },
+  );
+
   test('hostile labels become filesystem-safe folder names', () async {
     final target = Directory('${work.path}/out')..createSync();
     final dir = await const CassetteExporter().exportCassette(

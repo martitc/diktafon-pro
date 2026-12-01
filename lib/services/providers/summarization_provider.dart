@@ -22,8 +22,8 @@ abstract interface class SummarizationProvider {
   Future<ModelStatus> modelStatus();
   Future<void> ensureModel({ProgressSink? onProgress});
 
-  /// The one-sentence "what the user meant to say" gist (§6.7) — only
-  /// called for transcripts past the length gate.
+  /// A concise gist for a short transcript, or key points from every section
+  /// of a long recording. Called for transcripts past the length gate.
   Future<String> summarizeMemo(Transcript t, {required String languageCode});
 
   /// Incrementally folds new memos into the running summary (§6.7).

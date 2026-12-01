@@ -34,6 +34,7 @@ class SettingsScreen extends ConsumerWidget {
     'en': 'English',
     'fr': 'Français',
     'es': 'Español',
+    'ca': 'Català',
     'pt': 'Português',
     'de': 'Deutsch',
     'pl': 'Polski',
@@ -782,7 +783,13 @@ class _EnginePickerDialog extends ConsumerWidget {
           _PickerOption(
             label: state.model.label,
             status: [
-              if (state.failureCode != null) state.failureCode!,
+              if (state.failureCode case final code?)
+                switch (code) {
+                  'STORAGE_SPACE' => context.l10n.insufficientModelStorage,
+                  'NOTIFICATIONS_REQUIRED' =>
+                    context.l10n.downloadNotificationsPermissionRequired,
+                  _ => code,
+                },
               _statusOf(context, state),
             ].join(' · '),
             description: (descriptionOf ?? (m) => m.description)(state.model),

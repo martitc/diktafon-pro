@@ -227,8 +227,13 @@ class CassetteImporter {
         if (audio != null) await audio.copy(path);
 
         var durationMs = (m['durationMs'] as num?)?.toInt() ?? 0;
-        if (durationMs <= 0 && audio != null) {
-          durationMs = await _probeDurationMs?.call(path) ?? durationMs;
+        if (durationMs <= 0) {
+          final probed = audio == null
+              ? null
+              : await _probeDurationMs?.call(path);
+          durationMs = probed != null && probed > 0
+              ? probed
+              : transcript?.endMs ?? 0;
         }
 
         final gist = m['summary'] as String?;

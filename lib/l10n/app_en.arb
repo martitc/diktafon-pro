@@ -230,7 +230,7 @@
   "aboutPrivacy": "About & privacy",
   "aboutPrivacyDesc": "Audio never leaves this device",
   "aboutTitle": "ABOUT & PRIVACY",
-  "aboutBody": "Diktafon Pro listens, writes and summarises right here on your phone.\n\nRecordings, transcripts and summaries never leave the device. There is no account, no cloud and no analytics. The only way data leaves is a backup or export you start yourself.",
+  "aboutBody": "You can transcribe and summarise on your device. If you choose a cloud provider in Settings, Gemini receives audio for transcription. Gemini or ChatGPT receives transcript text for summaries.",
   "aboutOpenSource": "Diktafon Pro is free and open source:",
   "aboutPrivacyPolicy": "Privacy policy",
   "modelPickerTranscriptionTitle": "TRANSCRIPTION MODEL",
@@ -309,7 +309,7 @@
     }
   },
   "firstRunWelcome": "Welcome to Diktafon Pro",
-  "firstRunIntro": "It listens, writes and summarises right here on your phone. Recordings, transcripts and summaries **never leave this device**. There is no account and no cloud.",
+  "firstRunIntro": "You can transcribe and summarise on your device. If you choose a cloud provider in Settings, Gemini receives audio for transcription. Gemini or ChatGPT receives transcript text for summaries.",
   "@firstRunIntro": {
     "description": "The **…** span is rendered bold; keep exactly one such span."
   },

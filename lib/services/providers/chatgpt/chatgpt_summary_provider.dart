@@ -41,10 +41,8 @@ class ChatGptSummaryProvider implements SummarizationProvider {
   }
 
   @override
-  Future<String> summarizeMemo(
-    Transcript t, {
-    required String languageCode,
-  }) async => _complete(memoSummaryPrompt(t, languageCode: languageCode));
+  Future<String> summarizeMemo(Transcript t, {required String languageCode}) =>
+      summarizeMemoContent(t, languageCode: languageCode, complete: _complete);
 
   @override
   Future<String> updateCassetteSummary({
@@ -134,7 +132,10 @@ class ChatGptSummaryProvider implements SummarizationProvider {
       if (!completed) throw const ChatGptSummaryException('incompleteResponse');
       return prompt.maxTokens <= 32
           ? cleanTitle(output.toString())
-          : cleanLlmOutput(output.toString());
+          : cleanLlmOutput(
+              output.toString(),
+              preserveLineBreaks: prompt.preserveLineBreaks,
+            );
     } on ChatGptSummaryException {
       rethrow;
     } on TimeoutException {

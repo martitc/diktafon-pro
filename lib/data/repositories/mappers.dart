@@ -22,18 +22,21 @@ Cassette cassetteFromRow(CassetteRow row) => Cassette(
   updatedAt: _fromMs(row.updatedAt),
 );
 
-Memo memoFromRow(MemoRow row) => Memo(
-  id: row.id,
-  cassetteId: row.cassetteId,
-  filePath: row.filePath,
-  durationMs: row.durationMs,
-  createdAt: _fromMs(row.createdAt),
-  status: MemoStatus.fromName(row.status),
-  detectedLang: row.detectedLang,
-  transcript: row.transcript == null
+Memo memoFromRow(MemoRow row) {
+  final transcript = row.transcript == null
       ? null
       : Transcript.fromJson(
           jsonDecode(row.transcript!) as Map<String, dynamic>,
-        ),
-  memoSummary: row.memoSummary,
-);
+        );
+  return Memo(
+    id: row.id,
+    cassetteId: row.cassetteId,
+    filePath: row.filePath,
+    durationMs: row.durationMs > 0 ? row.durationMs : transcript?.endMs ?? 0,
+    createdAt: _fromMs(row.createdAt),
+    status: MemoStatus.fromName(row.status),
+    detectedLang: row.detectedLang,
+    transcript: transcript,
+    memoSummary: row.memoSummary,
+  );
+}

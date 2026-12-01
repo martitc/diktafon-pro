@@ -118,6 +118,38 @@ void main() {
     expect(File(captureMarkerPath(wavPath)).existsSync(), isFalse);
   });
 
+  test(
+    'a transient recovery failure preserves old audio for the next launch',
+    () async {
+      final cassette = await cassettes.create();
+      final wavPath = await plantCapture(cassette.id, 'm-pending');
+      final wav = File(wavPath);
+      final marker = File(captureMarkerPath(wavPath));
+      wav.setLastModifiedSync(startedAt);
+      marker.setLastModifiedSync(startedAt);
+      final unavailable = CaptureRecovery(
+        files: files,
+        memos: memos,
+        cassettes: UnavailableCassettes(db),
+        enqueueTranscription: (_) async {},
+        enqueueTranscode: (_) async {},
+      );
+
+      expect(await unavailable.recover(), 0);
+      expect(
+        await files.sweepOrphans(
+          (_) => false,
+          cutoff: startedAt.add(const Duration(days: 1)),
+        ),
+        0,
+      );
+      expect(wav.existsSync(), isTrue);
+      expect(marker.existsSync(), isTrue);
+      expect(await recovery.recover(), 1);
+      expect((await memos.memosOf(cassette.id)).single.id, 'm-pending');
+    },
+  );
+
   test('marker without a WAV is dropped', () async {
     final cassette = await cassettes.create();
     final wavPath = await plantCapture(cassette.id, 'm-gone', withWav: false);
@@ -175,4 +207,12 @@ void main() {
     expect(await recovery.recover(), 1);
     expect((await memos.memosOf(cassette.id)).single.id, 'm-good');
   });
+}
+
+class UnavailableCassettes extends CassetteRepository {
+  UnavailableCassettes(super.db);
+
+  @override
+  Future<bool> exists(String id) async =>
+      throw StateError('database unavailable');
 }

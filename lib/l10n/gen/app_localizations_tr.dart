@@ -343,7 +343,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get aboutBody =>
-      'Diktafon Pro doğrudan telefonunuzda dinler, yazar ve özetler.\n\nKayıtlar, transkriptler ve özetler cihazdan asla çıkmaz. Hesap yok, bulut yok, analitik yok. Veriler yalnızca sizin başlattığınız bir yedekleme veya dışa aktarmayla cihazdan ayrılır.';
+      'Kayıtları cihazınızda yazıya dökebilir ve özetleyebilirsiniz. Ayarlarda bir bulut hizmeti seçerseniz, ses yazıya dökülmek üzere Gemini’ye, döküm metni ise özetlenmek üzere Gemini’ye veya ChatGPT’ye gönderilir.';
 
   @override
   String get aboutOpenSource => 'Diktafon Pro ücretsiz ve açık kaynaklıdır:';
@@ -410,7 +410,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get firstRunIntro =>
-      'Doğrudan telefonunuzda dinler, yazar ve özetler. Kayıtlar, transkriptler ve özetler **bu cihazdan asla çıkmaz**. Hesap yok, bulut yok.';
+      'Kayıtları cihazınızda yazıya dökebilir ve özetleyebilirsiniz. Ayarlarda bir bulut hizmeti seçerseniz, ses yazıya dökülmek üzere Gemini’ye, döküm metni ise özetlenmek üzere Gemini’ye veya ChatGPT’ye gönderilir.';
 
   @override
   String get firstRunSetupHeader => 'İlk kurulum';

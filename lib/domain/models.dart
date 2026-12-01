@@ -132,6 +132,12 @@ class Transcript {
     'segments': segments.map((s) => s.toJson()).toList(),
   };
 
+  /// Last known position, used when a restored memo has no playable file.
+  int get endMs => segments.fold(
+    0,
+    (latest, segment) => segment.endMs > latest ? segment.endMs : latest,
+  );
+
   bool get isEmpty => segments.every((s) => s.words.isEmpty);
 
   /// The transcript flattened to plain text — one line per segment (clipboard

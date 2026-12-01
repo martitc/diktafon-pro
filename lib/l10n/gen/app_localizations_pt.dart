@@ -347,7 +347,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get aboutBody =>
-      'O Diktafon Pro escuta, escreve e resume aqui mesmo, no seu telefone.\n\nGravações, transcrições e resumos nunca saem do dispositivo. Não há conta, nem nuvem, nem análises. Os dados só saem por um backup ou exportação que você mesmo inicia.';
+      'Pode transcrever e resumir gravações no seu dispositivo. Se escolher um serviço na nuvem nas definições, o Gemini recebe o áudio para o transcrever. O Gemini ou o ChatGPT recebe o texto da transcrição para o resumir.';
 
   @override
   String get aboutOpenSource => 'O Diktafon Pro é gratuito e de código aberto:';
@@ -414,7 +414,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get firstRunIntro =>
-      'Ele escuta, escreve e resume aqui mesmo, no seu telefone. Gravações, transcrições e resumos **nunca saem deste dispositivo**. Não há conta nem nuvem.';
+      'Pode transcrever e resumir gravações no seu dispositivo. Se escolher um serviço na nuvem nas definições, o Gemini recebe o áudio para o transcrever. O Gemini ou o ChatGPT recebe o texto da transcrição para o resumir.';
 
   @override
   String get firstRunSetupHeader => 'Configuração inicial';

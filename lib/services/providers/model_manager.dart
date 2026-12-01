@@ -94,21 +94,37 @@ class ModelDownloadFailure implements Exception {
 
   factory ModelDownloadFailure.fromUpdate(TaskStatusUpdate update) {
     final exception = update.exception;
-    final code =
-        update.responseStatusCode ??
-        (exception is TaskHttpException ? exception.httpResponseCode : null);
+    final status = update.responseStatusCode;
+    final httpError = (status ?? 0) >= 300
+        ? status
+        : exception is TaskHttpException
+        ? exception.httpResponseCode
+        : null;
     return ModelDownloadFailure(
-      code != null && code > 0
-          ? 'HTTP $code'
+      (httpError ?? 0) >= 300
+          ? 'HTTP $httpError'
           : switch (exception) {
               TaskConnectionException() => 'NETWORK',
               TaskFileSystemException() => 'STORAGE_IO',
               TaskResumeException() => 'RESUME',
               TaskUrlException() => 'MODEL_URL',
+              _ when update.status == TaskStatus.notFound => 'HTTP 404',
               _ => 'DOWNLOAD_FAILED',
             },
     );
   }
+
+  static String codeFor(Object error) => switch (error) {
+    ModelDownloadFailure(:final code) => code,
+    InsufficientModelStorage() => 'STORAGE_SPACE',
+    ModelNotificationPermissionDenied() => 'NOTIFICATIONS_REQUIRED',
+    ModelVerificationException() => 'INTEGRITY',
+    FileSystemException() => 'STORAGE_IO',
+    SocketException() ||
+    TimeoutException() ||
+    HandshakeException() => 'NETWORK',
+    _ => 'DOWNLOAD_FAILED',
+  };
 }
 
 class ModelManager<M extends ModelSpec> {
@@ -134,6 +150,7 @@ class ModelManager<M extends ModelSpec> {
   final Map<String, double> _progress = {};
   final Map<String, String> _failures = {};
   final Map<String, Future<void>> _downloads = {};
+  final Map<String, Future<bool>> _nativeRecoveries = {};
   final Map<String, HttpClient> _clients = {};
   final Set<String> _cancelRequested = {};
   final Set<String> _pauseRequested = {};
@@ -181,12 +198,13 @@ class ModelManager<M extends ModelSpec> {
         if (status == TaskStatus.complete) {
           _nativeCompletions.remove(model.tier)?.complete();
         } else if (status == TaskStatus.paused) {
-          _nativeCompletions.remove(model.tier)?.completeError(
-            const ModelDownloadPaused(),
-          );
+          _nativeCompletions
+              .remove(model.tier)
+              ?.completeError(const ModelDownloadPaused());
         } else if (status == TaskStatus.failed ||
+            status == TaskStatus.notFound ||
             status == TaskStatus.canceled) {
-          if (status == TaskStatus.failed) {
+          if (status != TaskStatus.canceled) {
             _failures[model.tier] = ModelDownloadFailure.fromUpdate(
               update,
             ).code;
@@ -203,7 +221,7 @@ class ModelManager<M extends ModelSpec> {
         }
         if (status == TaskStatus.complete &&
             !_downloads.containsKey(model.tier)) {
-          unawaited(_finalizeNative(model));
+          unawaited(_recoverNativeCompletion(model));
         }
         _changes.add(null);
     }
@@ -346,11 +364,11 @@ class ModelManager<M extends ModelSpec> {
         if (record == null || record.task is! DownloadTask) continue;
         await _refreshNativeCheckpoint(model);
         if (record.status == TaskStatus.complete) {
-          landed = await _finalizeNative(model) || landed;
+          landed = await _recoverNativeCompletion(model) || landed;
         } else if (record.status == TaskStatus.paused) {
           _progress[model.tier] = record.progress;
-          if (await FileDownloader().resume(record.task as DownloadTask)) {
-            _nativeStatus[model.tier] = TaskStatus.running;
+          if (_nativeResumeOffsets.containsKey(model.tier)) {
+            _nativeStatus[model.tier] = TaskStatus.paused;
           }
         } else if (record.status == TaskStatus.enqueued ||
             record.status == TaskStatus.running ||
@@ -363,6 +381,7 @@ class ModelManager<M extends ModelSpec> {
     await Future.wait([
       for (final model in catalog)
         if (statusOf(model) == ModelStatus.paused &&
+            _nativeStatus[model.tier] != TaskStatus.paused &&
             _partFileOf(model).existsSync())
           download(model, requestNotificationPermission: false)
               .then<void>((_) {
@@ -424,26 +443,70 @@ class ModelManager<M extends ModelSpec> {
     }
   }
 
+  Future<bool> _recoverNativeCompletion(M model) {
+    if (_downloads.containsKey(model.tier)) return Future.value(false);
+    return _nativeRecoveries.putIfAbsent(
+      model.tier,
+      () => _finalizeNative(model).whenComplete(() {
+        _nativeRecoveries.remove(model.tier);
+      }),
+    );
+  }
+
   Future<bool> _finalizeNative(M model) async {
     final part = _partFileOf(model);
-    if (!await part.exists() || await part.length() != model.sizeBytes) {
+    try {
+      if (await fileOf(model).exists()) return false;
+      if (!await part.exists()) {
+        _nativeStatus.remove(model.tier);
+        return false;
+      }
+      await _installNativePartial(model, part);
+      return true;
+    } on ModelVerificationException {
       _nativeStatus.remove(model.tier);
-      return false;
+      _failures[model.tier] = 'INTEGRITY';
+      try {
+        await part.delete();
+      } on FileSystemException {
+        // Leave the partial for a later retry if storage is unavailable.
+      }
+    } on FileSystemException {
+      _nativeStatus.remove(model.tier);
+      _failures[model.tier] = 'STORAGE_IO';
+    } finally {
+      if (!_changes.isClosed) _changes.add(null);
     }
+    return false;
+  }
+
+  Future<void> _installNativePartial(
+    M model,
+    File part, {
+    bool interruptible = false,
+  }) async {
     final digestSink = _DigestSink();
     final hasher = sha256.startChunkedConversion(digestSink);
     await for (final chunk in part.openRead()) {
+      if (interruptible && _cancelRequested.contains(model.tier)) {
+        throw const ModelDownloadCancelled();
+      }
+      if (interruptible && _pauseRequested.contains(model.tier)) {
+        throw const ModelDownloadPaused();
+      }
       hasher.add(chunk);
     }
     hasher.close();
-    if (digestSink.digest.toString() != model.sha256Hex) return false;
-    if (await fileOf(model).exists()) await fileOf(model).delete();
+    if (await part.length() != model.sizeBytes ||
+        digestSink.digest.toString() != model.sha256Hex) {
+      throw const ModelVerificationException(
+        'Downloaded model failed integrity check.',
+      );
+    }
     await part.rename(fileOf(model).path);
-    _installed.add(model);
     _nativeStatus[model.tier] = TaskStatus.complete;
-    _progress[model.tier] = 1;
-    _changes.add(null);
-    return true;
+    _failures.remove(model.tier);
+    if (!_installed.isClosed) _installed.add(model);
   }
 
   /// Switch-mid-download semantics (§5.6): selecting a tier cancels every
@@ -459,12 +522,17 @@ class ModelManager<M extends ModelSpec> {
     ProgressSink? onProgress, {
     required bool requestNotificationPermission,
   }) async {
-    await _dir.create(recursive: true);
+    final recovery = _nativeRecoveries[model.tier];
+    if (recovery != null) {
+      await recovery;
+      if (fileOf(model).existsSync()) return;
+    }
     final part = _partFileOf(model);
     final paused = _pausedFileOf(model);
     final client = _httpClientFactory();
     _clients[model.tier] = client;
     try {
+      await _dir.create(recursive: true);
       // A stashed pause resumes exactly like an interruption — move it back
       // into the live partial slot ('.part' wins if both somehow exist).
       if (await paused.exists()) {
@@ -478,7 +546,8 @@ class ModelManager<M extends ModelSpec> {
         var notificationPermission = await permissions.status(
           PermissionType.notifications,
         );
-        if (notificationPermission != PermissionStatus.granted) {
+        if (notificationPermission != PermissionStatus.granted &&
+            requestNotificationPermission) {
           notificationPermission = await permissions.request(
             PermissionType.notifications,
           );
@@ -512,30 +581,8 @@ class ModelManager<M extends ModelSpec> {
             availableBytes: available,
           );
         }
-        await _downloadAndroid(
-          model,
-          part,
-          onProgress,
-          requestNotificationPermission: requestNotificationPermission,
-        );
-        final digestSink = _DigestSink();
-        final hasher = sha256.startChunkedConversion(digestSink);
-        await for (final chunk in part.openRead()) {
-          if (_cancelRequested.contains(model.tier)) {
-            throw const ModelDownloadCancelled();
-          }
-          hasher.add(chunk);
-        }
-        hasher.close();
-        final received = await part.length();
-        if (received != model.sizeBytes ||
-            digestSink.digest.toString() != model.sha256Hex) {
-          throw const ModelVerificationException(
-            'Downloaded model failed integrity check.',
-          );
-        }
-        await part.rename(fileOf(model).path);
-        _installed.add(model);
+        await _downloadAndroid(model, part, onProgress);
+        await _installNativePartial(model, part, interruptible: true);
         return;
       }
 
@@ -630,14 +677,11 @@ class ModelManager<M extends ModelSpec> {
       // resumes. Cancel wins over pause when both raced in (tier switch
       // right after a pause).
       final cancelled = _cancelRequested.contains(model.tier);
-      final pausedNow = !cancelled &&
+      final pausedNow =
+          !cancelled &&
           (_pauseRequested.contains(model.tier) || e is ModelDownloadPaused);
       if (!cancelled && !pausedNow) {
-        _failures[model.tier] = e is ModelDownloadFailure
-            ? e.code
-            : e is ModelVerificationException
-            ? 'INTEGRITY'
-            : 'DOWNLOAD_FAILED';
+        _failures[model.tier] = ModelDownloadFailure.codeFor(e);
       }
       if (Platform.isAndroid && !cancelled) {
         await _refreshNativeCheckpoint(model);
@@ -678,23 +722,8 @@ class ModelManager<M extends ModelSpec> {
   Future<void> _downloadAndroid(
     M model,
     File partial,
-    ProgressSink? onProgress, {
-    required bool requestNotificationPermission,
-  }) async {
-    final permissions = FileDownloader().permissions;
-    var notificationPermission = await permissions.status(
-      PermissionType.notifications,
-    );
-    if (notificationPermission != PermissionStatus.granted &&
-        requestNotificationPermission) {
-      notificationPermission = await permissions.request(
-        PermissionType.notifications,
-      );
-    }
-    if (notificationPermission != PermissionStatus.granted) {
-      throw const ModelNotificationPermissionDenied();
-    }
-
+    ProgressSink? onProgress,
+  ) async {
     final support = await getApplicationSupportDirectory();
     final normalizedSupport = '${support.path}${Platform.pathSeparator}';
     final normalizedDir = _dir.absolute.path;
@@ -714,7 +743,10 @@ class ModelManager<M extends ModelSpec> {
       updates: Updates.statusAndProgress,
       retries: 3,
       allowPause: true,
-      priority: 0,
+      // Priority 0 selects UIDT on Android 14+. HyperOS can stop those jobs
+      // after ten seconds. WorkManager keeps the configured foreground
+      // notification and supports resuming the same transfer.
+      priority: 1,
       displayName: model.label,
       metaData: model.tier,
     );
@@ -726,7 +758,8 @@ class ModelManager<M extends ModelSpec> {
       final completion = Completer<void>();
       _nativeCompletions[model.tier] = completion;
       final resumeTask = (existing.task as DownloadTask).copyWith(
-        retriesRemaining: 3,
+        priority: task.priority,
+        retriesRemaining: task.retries,
       );
       _nativeTasks[model.tier] = resumeTask;
       if (!await FileDownloader().resume(resumeTask)) {
@@ -758,8 +791,12 @@ class ModelManager<M extends ModelSpec> {
         return;
       }
     }
-    if (existing != null && existing.status == TaskStatus.complete) {
-      if (await _finalizeNative(model)) return;
+    // If Android already completed this transfer, leave the .part file
+    // for the caller's single integrity check and installation.
+    if (existing?.status == TaskStatus.complete &&
+        await partial.exists() &&
+        await partial.length() == model.sizeBytes) {
+      return;
     }
     if (existing != null &&
         (existing.status == TaskStatus.failed ||

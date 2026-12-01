@@ -329,7 +329,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get aboutBody =>
-      'Diktafon Pro은 휴대폰 안에서 바로 듣고, 적고, 요약합니다.\n\n녹음, 변환 텍스트, 요약은 기기를 절대 벗어나지 않습니다. 계정도, 클라우드도, 분석 도구도 없습니다. 데이터가 나가는 유일한 길은 직접 시작한 백업이나 내보내기뿐입니다.';
+      '기기에서 음성을 텍스트로 변환하고 요약할 수 있습니다. 설정에서 클라우드 서비스를 선택하면 음성은 변환을 위해 Gemini로 전송되고, 변환된 텍스트는 요약을 위해 Gemini 또는 ChatGPT로 전송됩니다.';
 
   @override
   String get aboutOpenSource => 'Diktafon Pro은 무료 오픈 소스입니다:';
@@ -396,7 +396,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get firstRunIntro =>
-      '휴대폰 안에서 바로 듣고, 적고, 요약합니다. 녹음, 변환 텍스트, 요약은 **이 기기를 절대 벗어나지 않습니다**. 계정도 클라우드도 없습니다.';
+      '기기에서 음성을 텍스트로 변환하고 요약할 수 있습니다. 설정에서 클라우드 서비스를 선택하면 음성은 변환을 위해 Gemini로 전송되고, 변환된 텍스트는 요약을 위해 Gemini 또는 ChatGPT로 전송됩니다.';
 
   @override
   String get firstRunSetupHeader => '처음 설정';

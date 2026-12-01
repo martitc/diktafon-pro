@@ -329,7 +329,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get aboutBody =>
-      'Diktafon Pro は、聞き取りも、書き起こしも、要約も、すべてお使いのスマートフォンの中で行います。\n\n録音・文字起こし・要約が端末の外に出ることはありません。アカウントも、クラウドも、分析ツールもありません。データが外に出るのは、ご自身で行うバックアップやエクスポートだけです。';
+      '文字起こしと要約は端末上で行えます。設定でクラウドサービスを選ぶと、文字起こし用の音声は Gemini に、要約用の文字起こしテキストは Gemini または ChatGPT に送信されます。';
 
   @override
   String get aboutOpenSource => 'Diktafon Pro は無料のオープンソースソフトウェアです：';
@@ -396,7 +396,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get firstRunIntro =>
-      '聞き取りも、書き起こしも、要約も、すべてお使いのスマートフォンの中で行われます。録音・文字起こし・要約が**この端末の外に出ることはありません**。アカウントもクラウドもありません。';
+      '文字起こしと要約は端末上で行えます。設定でクラウドサービスを選ぶと、文字起こし用の音声は Gemini に、要約用の文字起こしテキストは Gemini または ChatGPT に送信されます。';
 
   @override
   String get firstRunSetupHeader => '初回セットアップ';

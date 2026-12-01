@@ -351,7 +351,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get aboutBody =>
-      'Diktafon Pro يستمع ويكتب ويلخّص هنا على هاتفك مباشرة.\n\nالتسجيلات والنصوص والملخصات لا تغادر الجهاز أبدًا. لا حساب ولا سحابة ولا تحليلات استخدام. الطريقة الوحيدة لخروج البيانات هي نسخة احتياطية أو تصدير تبدأه بنفسك.';
+      'يمكنك تفريغ التسجيلات وتلخيصها على جهازك. إذا اخترت مزوّدًا سحابيًا في الإعدادات، يتلقى Gemini الصوت لتفريغه، ويتلقى Gemini أو ChatGPT نص التفريغ لتلخيصه.';
 
   @override
   String get aboutOpenSource => 'Diktafon Pro مجاني ومفتوح المصدر:';
@@ -418,7 +418,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get firstRunIntro =>
-      'يستمع ويكتب ويلخّص هنا على هاتفك مباشرة. التسجيلات والنصوص والملخصات **لا تغادر هذا الجهاز أبدًا**. لا حساب ولا سحابة.';
+      'يمكنك تفريغ التسجيلات وتلخيصها على جهازك. إذا اخترت مزوّدًا سحابيًا في الإعدادات، يتلقى Gemini الصوت لتفريغه، ويتلقى Gemini أو ChatGPT نص التفريغ لتلخيصه.';
 
   @override
   String get firstRunSetupHeader => 'الإعداد الأولي';

@@ -93,8 +93,8 @@ Future<WavInfo?> repairWav(String path) async {
       offset += 8 + size + (size & 1);
     }
     return null;
-  } catch (_) {
-    return null;
+  } on RangeError {
+    return null; // a truncated header
   } finally {
     await raf.close();
   }

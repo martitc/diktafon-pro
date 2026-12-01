@@ -254,7 +254,6 @@ class JobQueue {
 
   Future<void> _drainLoop() async {
     if (!_recoveredOrphans) {
-      _recoveredOrphans = true;
       await _recoverOrphans();
       await _reconcileStrandedMemos();
       await _reconcileStrandedWavs();
@@ -262,6 +261,7 @@ class JobQueue {
       // completed jobs are deleted outright now (see _run), so sweep the
       // legacy ones too instead of scanning them on every drain forever.
       await (_db.delete(_db.jobs)..where((j) => j.status.equals('done'))).go();
+      _recoveredOrphans = true;
     }
     while (true) {
       // Enrichment waits for a provisioned model (§14) — and summarization
@@ -433,9 +433,17 @@ class JobQueue {
   /// transcription" forever and, not being `failed`, offers no retry.
   /// Re-enter the pipeline at the right stage, like [retryEnrichment].
   Future<void> _reconcileStrandedMemos() async {
-    final live = await (_db.select(
-      _db.jobs,
-    )..where((j) => j.status.isIn(['queued', 'running']))).get();
+    final live =
+        await (_db.select(_db.jobs)..where(
+              (j) =>
+                  j.status.isIn(['queued', 'running']) &
+                  j.type.isIn([
+                    JobType.transcribe.name,
+                    JobType.cleanupTranscript.name,
+                    JobType.summarizeMemo.name,
+                  ]),
+            ))
+            .get();
     final covered = {for (final job in live) job.targetId};
     final rows =
         await (_db.select(_db.memos)..where(
@@ -449,7 +457,9 @@ class JobQueue {
             .get();
     for (final row in rows) {
       if (covered.contains(row.id)) continue;
-      if (row.transcript == null) {
+      if (row.transcript == null ||
+          row.status == MemoStatus.stored.name ||
+          row.status == MemoStatus.transcribing.name) {
         await _memos.updateStatus(row.id, MemoStatus.stored);
         await _insertJob(JobType.transcribe, row.id);
       } else {
@@ -547,10 +557,13 @@ class JobQueue {
       await _db.transaction(() async {
         if (cancel.isCancelled) throw const TranscriptionCancelled();
         if (transcript.isEmpty) {
-          // Empty/near-silent memo: kept playable, summary skipped (§14, §6.7)
-          // — nothing left to enrich.
+          // A silent memo changes the overview only if it replaces text
+          // that the overview previously included (§14, §6.7).
           await _memos.setTranscript(memoId, transcript, MemoStatus.ready);
-          await _enqueueCassetteUpdate(row.cassetteId);
+          if (row.memoSummary != null ||
+              _transcriptText(row.transcript) != null) {
+            await _enqueueCassetteUpdate(row.cassetteId);
+          }
         } else if (!_wantsGist(transcript)) {
           // Short transcript (§6.7): it is its own summary — the memo is done
           // without ever touching the LLM; only the overview job (which reads
@@ -742,21 +755,31 @@ class JobQueue {
       return;
     }
 
-    final language = await _languageFor(contributing.first.$1.detectedLang);
-    final summary = matchChineseScript(
-      (await _summarization().updateCassetteSummary(
-        previousSummary: null,
-        newMemos: [
-          for (final (row, text) in contributing)
-            MemoDigest(
-              memoSummary: text,
-              createdAt: DateTime.fromMillisecondsSinceEpoch(row.createdAt),
-            ),
-        ],
-        languageCode: language,
-      )).trim(),
-      language,
-    );
+    final (firstMemo, firstText) = contributing.first;
+    final language = await _languageFor(firstMemo.detectedLang);
+    // A structured summary already covers all sections of its recording.
+    // With no other text on the tape it can serve as the overview directly.
+    final reuseSummary =
+        contributing.length == 1 &&
+        (firstMemo.memoSummary?.contains('\n') ?? false);
+    final summary = reuseSummary
+        ? firstText
+        : matchChineseScript(
+            (await _summarization().updateCassetteSummary(
+              previousSummary: null,
+              newMemos: [
+                for (final (row, text) in contributing)
+                  MemoDigest(
+                    memoSummary: text,
+                    createdAt: DateTime.fromMillisecondsSinceEpoch(
+                      row.createdAt,
+                    ),
+                  ),
+              ],
+              languageCode: language,
+            )).trim(),
+            language,
+          );
     if (summary.isEmpty) return;
 
     await _cassettes.setSummary(cassetteId, summary);

@@ -205,7 +205,8 @@ class CassetteExporter {
     final safe = label
         .replaceAll(RegExp(r'[/\\:*?"<>|\x00-\x1f]'), ' ')
         .replaceAll(RegExp(r'\s+'), ' ')
-        .trim();
+        .trim()
+        .replaceFirst(RegExp(r'[. ]+$'), '');
     return safe.isEmpty ? 'cassette' : safe;
   }
 

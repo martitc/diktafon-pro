@@ -43,7 +43,7 @@ class CassetteScreen extends ConsumerStatefulWidget {
 
 class _CassetteScreenState extends ConsumerState<CassetteScreen>
     with WidgetsBindingObserver {
-  String _loadedTapeSignature = '';
+  String? _loadedTapeSignature;
   bool _summaryExpanded = false;
   bool _importingAudio = false;
 
@@ -99,6 +99,10 @@ class _CassetteScreenState extends ConsumerState<CassetteScreen>
   }
 
   Future<void> _loadTape(Tape tape) async {
+    // The provider exposes a placeholder tape while the database loads.
+    // Wait for the real memo list before replacing the current playlist.
+    if (!ref.read(memosProvider(widget.cassetteId)).hasValue) return;
+
     // filePath is part of the identity: the transcode job (§6.4) swaps a
     // fresh memo's WAV for its AAC and deletes the WAV — without a reload
     // the deck would try to open the deleted file on the next (re)start.
