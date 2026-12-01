@@ -33,6 +33,8 @@ import '../services/providers/gemini/gemini_transcription_provider.dart';
 import '../services/providers/gemini/gemini_summary_provider.dart';
 import '../services/providers/chatgpt/chatgpt_summary_provider.dart';
 import '../services/providers/summarization_provider.dart';
+import '../services/providers/speakers/local_speaker_analyzer.dart';
+import '../services/providers/speakers/speaker_models.dart';
 import '../services/providers/transcription_provider.dart';
 import '../services/providers/whisper/whisper_bindings.dart';
 import '../services/providers/whisper/whisper_model_manager.dart';
@@ -84,6 +86,8 @@ final llmModelManagerProvider = Provider<LlmModelManager>(
 );
 
 final pcmDecoderProvider = Provider<PcmDecoder>((ref) => defaultPcmDecoder());
+
+final speakerModelsProvider = Provider<SpeakerModels?>((ref) => null);
 
 /// One inference isolate per engine app-wide; keeps loaded models warm
 /// (§6.5, queue concurrency is 1 so the two never run at once).
@@ -158,6 +162,13 @@ final jobQueueProvider = Provider<JobQueue>(
     () => ref.read(transcriptionProvider),
     () => ref.read(summarizationProvider),
     transcoder: () => ref.read(audioTranscoderProvider),
+    speakers: switch (ref.watch(speakerModelsProvider)) {
+      final SpeakerModels models => LocalSpeakerAnalyzer(
+        models,
+        ref.watch(pcmDecoderProvider),
+      ),
+      null => null,
+    },
     systemZhScript: systemZhScript,
   ),
 );

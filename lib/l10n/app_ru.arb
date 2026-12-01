@@ -1,4 +1,11 @@
 {
+  "separateSpeakers": "Разделить говорящих",
+  "speakerDetectionDescription": "Распознавать голоса в новых записях на устройстве",
+  "speakerModelsDownload": "Скачайте 35 МБ моделей, чтобы разделять голоса на этом телефоне.",
+  "speakerModelsFailed": "Не удалось скачать модели голосов. Попробуйте ещё раз.",
+  "separatingSpeakers": "Разделение говорящих…",
+  "speakerAnalysisFailed": "Не удалось разделить голоса в этой заметке. Повторите попытку из её меню.",
+  "speakerRename": "Переименовать говорящего",
   "@@locale": "ru",
   "untitledCassette": "Кассета без названия",
   "rename": "Переименовать",

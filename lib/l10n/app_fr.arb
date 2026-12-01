@@ -1,4 +1,11 @@
 {
+  "separateSpeakers": "Séparer les intervenants",
+  "speakerDetectionDescription": "Distinguer les voix localement dans les nouveaux enregistrements",
+  "speakerModelsDownload": "Téléchargez 35 Mo de modèles pour distinguer les voix sur ce téléphone.",
+  "speakerModelsFailed": "Le téléchargement des modèles a échoué. Réessayez.",
+  "separatingSpeakers": "Séparation des intervenants…",
+  "speakerAnalysisFailed": "Les voix de cette note n’ont pas pu être distinguées. Réessayez dans le menu de la note.",
+  "speakerRename": "Renommer l’intervenant",
   "@@locale": "fr",
   "untitledCassette": "Cassette sans titre",
   "rename": "Renommer",

@@ -9,6 +9,31 @@ class AppLocalizationsHi extends AppLocalizations {
   AppLocalizationsHi([String locale = 'hi']) : super(locale);
 
   @override
+  String get separateSpeakers => 'वक्ताओं को अलग करें';
+
+  @override
+  String get speakerDetectionDescription =>
+      'नई रिकॉर्डिंग की आवाज़ों का फ़ोन पर विश्लेषण करें';
+
+  @override
+  String get speakerModelsDownload =>
+      'इस फ़ोन पर आवाज़ें अलग करने के लिए 35 एमबी के मॉडल डाउनलोड करें।';
+
+  @override
+  String get speakerModelsFailed =>
+      'आवाज़ के मॉडल डाउनलोड नहीं हो सके। फिर कोशिश करें।';
+
+  @override
+  String get separatingSpeakers => 'वक्ताओं को अलग किया जा रहा है…';
+
+  @override
+  String get speakerAnalysisFailed =>
+      'इस नोट की आवाज़ें अलग नहीं हो सकीं। नोट के मेन्यू से फिर कोशिश करें।';
+
+  @override
+  String get speakerRename => 'वक्ता का नाम बदलें';
+
+  @override
   String get untitledCassette => 'बिना नाम की कैसेट';
 
   @override

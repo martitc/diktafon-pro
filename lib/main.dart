@@ -24,6 +24,7 @@ import 'services/processing/job_queue.dart';
 import 'services/providers/llm/llm_model_manager.dart';
 import 'services/providers/model_manager.dart';
 import 'services/providers/model_download_persistence.dart';
+import 'services/providers/speakers/speaker_models.dart';
 import 'services/providers/whisper/whisper_model_manager.dart';
 import 'services/system/system_settings.dart';
 
@@ -78,8 +79,12 @@ Future<void> main() async {
     Directory('${modelsDir.path}/whisper'),
   );
   final llmModels = LlmModelManager(Directory('${modelsDir.path}/llm'));
+  final speakerModels = Platform.isAndroid
+      ? SpeakerModels(Directory('${modelsDir.path}/speakers'))
+      : null;
   whisperModels.attachBackgroundTasks();
   llmModels.attachBackgroundTasks();
+  speakerModels?.attachBackgroundTasks();
   await downloader.start(autoCleanDatabase: false);
   await downloader.resumeFromBackground();
   final container = ProviderContainer(
@@ -88,6 +93,7 @@ Future<void> main() async {
       activityCenterProvider.overrideWithValue(activityCenter),
       whisperModelManagerProvider.overrideWithValue(whisperModels),
       llmModelManagerProvider.overrideWithValue(llmModels),
+      speakerModelsProvider.overrideWithValue(speakerModels),
       chimeFileProvider.overrideWithValue(
         await _materializeAsset('assets/audio/chime.wav', supportDir.path),
       ),
@@ -162,7 +168,11 @@ Future<void> main() async {
   // A force-close mid-download left a `.part` behind — put it back on the
   // wire without waiting for a tap (§6.6; user-paused `.paused` stashes stay
   // put). When a model lands, jobs parked on it get released.
-  for (final models in <ModelManager<ModelSpec>>[whisperModels, llmModels]) {
+  for (final models in <ModelManager<ModelSpec>>[
+    whisperModels,
+    llmModels,
+    ?speakerModels,
+  ]) {
     unawaited(
       models.resumeInterrupted().then((landed) async {
         if (landed) await container.read(jobQueueProvider).drain();

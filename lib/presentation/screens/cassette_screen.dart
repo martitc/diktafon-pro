@@ -26,6 +26,7 @@ import '../widgets/deck.dart';
 import '../widgets/directional_chevrons.dart';
 import '../widgets/edit_transcript_dialog.dart';
 import '../widgets/level_meter.dart';
+import '../widgets/speaker_dialogs.dart';
 import '../widgets/timeline_bar.dart';
 import '../widgets/transcript_view.dart';
 import 'home_screen.dart';
@@ -280,6 +281,12 @@ class _CassetteScreenState extends ConsumerState<CassetteScreen>
                         onRetryMemo: (memoId) =>
                             ref.read(jobQueueProvider).retryEnrichment(memoId),
                         onEditMemo: (i) => _editTranscript(tape.memos[i]),
+                        onSeparateSpeakers:
+                            ref.watch(speakerModelsProvider) == null
+                            ? null
+                            : (i) => _separateSpeakers(tape.memos[i]),
+                        onRenameSpeaker: (i, id) =>
+                            _renameSpeaker(tape.memos[i], id),
                         onRenameMemo: (i) => _renameMemo(tape.memos[i]),
                         onDeleteMemo: (i) => _deleteMemo(tape.memos[i], i),
                       ),
@@ -638,6 +645,30 @@ class _CassetteScreenState extends ConsumerState<CassetteScreen>
     );
     if (retimed == null) return; // no words left — nothing to store
     await ref.read(jobQueueProvider).applyTranscriptEdit(memo.id, retimed);
+  }
+
+  Future<void> _separateSpeakers(Memo memo) async {
+    final models = ref.read(speakerModelsProvider);
+    if (models == null ||
+        !await ensureSpeakerModels(context, models) ||
+        !mounted) {
+      return;
+    }
+    await ref.read(jobQueueProvider).enqueueSpeakerSeparation(memo.id);
+  }
+
+  Future<void> _renameSpeaker(Memo memo, int id) async {
+    final transcript = memo.transcript;
+    if (transcript == null) return;
+    final value = await showDialog<String>(
+      context: context,
+      builder: (_) => SpeakerNameDialog(
+        name: transcript.speakerNames[id],
+        label: 'Speaker $id',
+      ),
+    );
+    if (value == null || !mounted) return;
+    await ref.read(jobQueueProvider).renameSpeaker(memo.id, id, value);
   }
 
   Future<void> _renameMemo(Memo memo) async {

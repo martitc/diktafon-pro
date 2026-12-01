@@ -1,4 +1,11 @@
 {
+  "separateSpeakers": "Separar hablantes",
+  "speakerDetectionDescription": "Detectar voces en local en las nuevas grabaciones",
+  "speakerModelsDownload": "Descarga 35 MB de modelos para separar voces en este teléfono.",
+  "speakerModelsFailed": "No se pudieron descargar los modelos de voz. Inténtalo de nuevo.",
+  "separatingSpeakers": "Separando hablantes…",
+  "speakerAnalysisFailed": "No se pudieron separar las voces de esta nota. Reinténtalo desde su menú.",
+  "speakerRename": "Renombrar hablante",
   "@@locale": "es",
   "untitledCassette": "Casete sin título",
   "rename": "Renombrar",

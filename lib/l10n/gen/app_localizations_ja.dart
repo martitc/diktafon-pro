@@ -9,6 +9,27 @@ class AppLocalizationsJa extends AppLocalizations {
   AppLocalizationsJa([String locale = 'ja']) : super(locale);
 
   @override
+  String get separateSpeakers => '話者を分ける';
+
+  @override
+  String get speakerDetectionDescription => '新しい録音の声を端末で分析する';
+
+  @override
+  String get speakerModelsDownload => 'この端末で話者を分けるために35 MBのモデルをダウンロードします。';
+
+  @override
+  String get speakerModelsFailed => '音声モデルをダウンロードできませんでした。もう一度お試しください。';
+
+  @override
+  String get separatingSpeakers => '話者を分けています…';
+
+  @override
+  String get speakerAnalysisFailed => 'このメモの話者を分けられませんでした。メモのメニューから再試行してください。';
+
+  @override
+  String get speakerRename => '話者名を変更';
+
+  @override
   String get untitledCassette => '無題のカセット';
 
   @override

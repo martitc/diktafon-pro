@@ -10,13 +10,17 @@ selected in Settings.
 The app's private storage holds your recordings, transcripts, summaries,
 cassette labels and settings. The app uses the platform's secure storage
 for the Gemini API key and ChatGPT sign-in tokens.
+Speaker labels and names are saved with the transcript of each recording.
+Voice separation runs on the device. It uses voice features temporarily
+while processing and stores only the resulting turns and labels.
 
 ## Network use
 
 - **Local models:** At your request, the app downloads the model files over
-  HTTPS from Hugging Face and its content delivery network. The download
-  service receives standard connection information such as your IP address.
-  [Hugging Face privacy policy](https://huggingface.co/privacy)
+  HTTPS from Hugging Face, GitHub and their content delivery networks.
+  The download services receive standard connection information such as
+  your IP address.
+  [Hugging Face privacy policy](https://huggingface.co/privacy), [GitHub privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)
 - **Gemini:** If you choose it for transcription, the app sends the audio
   to Google. If you choose it for summaries, the app sends transcript
   text and the Gemini instructions you set. Your API key authenticates

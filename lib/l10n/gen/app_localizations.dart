@@ -133,6 +133,48 @@ abstract class AppLocalizations {
     Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'),
   ];
 
+  /// No description provided for @separateSpeakers.
+  ///
+  /// In en, this message translates to:
+  /// **'Separate speakers'**
+  String get separateSpeakers;
+
+  /// No description provided for @speakerDetectionDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Analyze voices locally in new recordings'**
+  String get speakerDetectionDescription;
+
+  /// No description provided for @speakerModelsDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download 35 MB of models to separate voices on this phone.'**
+  String get speakerModelsDownload;
+
+  /// No description provided for @speakerModelsFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The speaker models could not be downloaded. Try again.'**
+  String get speakerModelsFailed;
+
+  /// No description provided for @separatingSpeakers.
+  ///
+  /// In en, this message translates to:
+  /// **'Separating speakers…'**
+  String get separatingSpeakers;
+
+  /// No description provided for @speakerAnalysisFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Speaker separation is unavailable for this note. Try again from the note menu.'**
+  String get speakerAnalysisFailed;
+
+  /// No description provided for @speakerRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename speaker'**
+  String get speakerRename;
+
   /// No description provided for @untitledCassette.
   ///
   /// In en, this message translates to:

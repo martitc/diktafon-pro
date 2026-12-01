@@ -9,6 +9,31 @@ class AppLocalizationsCs extends AppLocalizations {
   AppLocalizationsCs([String locale = 'cs']) : super(locale);
 
   @override
+  String get separateSpeakers => 'Rozlišit mluvčí';
+
+  @override
+  String get speakerDetectionDescription =>
+      'Rozlišovat hlasy v nových nahrávkách přímo v telefonu';
+
+  @override
+  String get speakerModelsDownload =>
+      'Stáhněte 35 MB modelů pro rozlišení hlasů v telefonu.';
+
+  @override
+  String get speakerModelsFailed =>
+      'Modely hlasů se nepodařilo stáhnout. Zkuste to znovu.';
+
+  @override
+  String get separatingSpeakers => 'Rozlišování mluvčích…';
+
+  @override
+  String get speakerAnalysisFailed =>
+      'Hlasy této poznámky se nepodařilo rozlišit. Zkuste to z její nabídky.';
+
+  @override
+  String get speakerRename => 'Přejmenovat mluvčího';
+
+  @override
   String get untitledCassette => 'Kazeta bez názvu';
 
   @override

@@ -34,6 +34,8 @@ class TranscriptView extends StatefulWidget {
     this.onSeekGlobalMs,
     this.onRetryMemo,
     this.onEditMemo,
+    this.onSeparateSpeakers,
+    this.onRenameSpeaker,
     this.onRenameMemo,
     this.onDeleteMemo,
   });
@@ -62,6 +64,8 @@ class TranscriptView extends StatefulWidget {
   /// (§6.9) — offered for any memo that already has a transcript, even an
   /// empty "no speech" one (quiet speech the engine missed can be typed in).
   final ValueChanged<int>? onEditMemo;
+  final ValueChanged<int>? onSeparateSpeakers;
+  final void Function(int memoIndex, int speaker)? onRenameSpeaker;
 
   /// Renames a memo from its divider menu, by tape index.
   final ValueChanged<int>? onRenameMemo;
@@ -233,6 +237,13 @@ class _TranscriptViewState extends State<TranscriptView> {
               onEdit: widget.onEditMemo == null || memo.transcript == null
                   ? null
                   : () => widget.onEditMemo!(i),
+              onSeparateSpeakers:
+                  widget.onSeparateSpeakers != null &&
+                      memo.transcript?.isEmpty == false &&
+                      memo.transcript?.hasSpeakerTurns == false &&
+                      memo.filePath.isNotEmpty
+                  ? () => widget.onSeparateSpeakers!(i)
+                  : null,
               onRename: widget.onRenameMemo == null
                   ? null
                   : () => widget.onRenameMemo!(i),
@@ -251,7 +262,7 @@ class _TranscriptViewState extends State<TranscriptView> {
   /// The memo's words land on the clipboard as plain text (long-press on
   /// the paragraph, or the divider menu).
   Future<void> _copyTranscript(Memo memo) async {
-    final text = memo.transcript?.plainText ?? '';
+    final text = memo.transcript?.dialogueText ?? '';
     if (text.isEmpty) return;
     await Clipboard.setData(ClipboardData(text: text));
     if (!mounted) return;
@@ -276,15 +287,22 @@ class _TranscriptViewState extends State<TranscriptView> {
         tape: widget.tape,
         globalMs: widget.globalMs,
         onSeekGlobalMs: widget.onSeekGlobalMs,
+        onRenameSpeaker: widget.onRenameSpeaker == null
+            ? null
+            : (speaker) => widget.onRenameSpeaker!(index, speaker),
         onCopy: () => _copyTranscript(memo),
       );
-      if (memo.status != MemoStatus.summarizing) return paragraph;
       final progress = widget.processing[memo.id];
+      if (progress == null && !transcript.speakerAnalysisFailed) {
+        return paragraph;
+      }
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           paragraph,
           if (progress != null) _ProcessingProgressStrip(progress: progress),
+          if (progress == null && transcript.speakerAnalysisFailed)
+            _caption(context, context.l10n.speakerAnalysisFailed),
         ],
       );
     }
@@ -345,6 +363,7 @@ class _ProcessingProgressStrip extends StatelessWidget {
       ProcessingStage.transcribing => context.l10n.transcribing,
       ProcessingStage.uploadingAudio => context.l10n.progressUploadGemini,
       ProcessingStage.processingCloud => context.l10n.progressProcessingGemini,
+      ProcessingStage.separatingSpeakers => context.l10n.separatingSpeakers,
       ProcessingStage.summarizing => context.l10n.summarizing,
       ProcessingStage.finished => '',
     };
@@ -384,6 +403,7 @@ class _MemoDivider extends StatelessWidget {
     this.onRetry,
     this.onCopy,
     this.onEdit,
+    this.onSeparateSpeakers,
     this.onRename,
     this.onDelete,
   });
@@ -399,6 +419,7 @@ class _MemoDivider extends StatelessWidget {
   /// side, edit an existing transcript, delete a wired-up confirm flow).
   final VoidCallback? onCopy;
   final VoidCallback? onEdit;
+  final VoidCallback? onSeparateSpeakers;
   final VoidCallback? onRename;
   final VoidCallback? onDelete;
 
@@ -494,6 +515,7 @@ class _MemoDivider extends StatelessWidget {
           ),
           if (onCopy != null ||
               onEdit != null ||
+              onSeparateSpeakers != null ||
               onRename != null ||
               onDelete != null)
             _menu(context),
@@ -512,6 +534,7 @@ class _MemoDivider extends StatelessWidget {
       onSelected: (action) => switch (action) {
         'copy' => onCopy!(),
         'edit' => onEdit!(),
+        'speakers' => onSeparateSpeakers!(),
         'rename' => onRename!(),
         _ => onDelete!(),
       },
@@ -543,6 +566,15 @@ class _MemoDivider extends StatelessWidget {
               style: const TextStyle(fontSize: 12.5),
             ),
           ),
+        if (onSeparateSpeakers != null)
+          PopupMenuItem(
+            value: 'speakers',
+            height: 38,
+            child: Text(
+              menuContext.l10n.separateSpeakers,
+              style: const TextStyle(fontSize: 12.5),
+            ),
+          ),
         if (onDelete != null)
           PopupMenuItem(
             value: 'delete',
@@ -567,6 +599,7 @@ class _MemoParagraph extends StatefulWidget {
     required this.tape,
     required this.globalMs,
     required this.onSeekGlobalMs,
+    required this.onRenameSpeaker,
     required this.onCopy,
   });
 
@@ -575,6 +608,7 @@ class _MemoParagraph extends StatefulWidget {
   final Tape tape;
   final int globalMs;
   final ValueChanged<int>? onSeekGlobalMs;
+  final ValueChanged<int>? onRenameSpeaker;
   final VoidCallback onCopy;
 
   @override
@@ -584,6 +618,56 @@ class _MemoParagraph extends StatefulWidget {
 class _MemoParagraphState extends State<_MemoParagraph> {
   final List<TapGestureRecognizer> _recognizers = [];
   final _textKey = GlobalKey();
+
+  Iterable<({String text, Word? word, int? speaker, int? time})>
+  _parts() sync* {
+    final transcript = widget.memo.transcript!;
+    final showTurns = transcript.hasSpeakerTurns;
+    Word? previous;
+    for (final segment in transcript.segments) {
+      if (segment.words.isEmpty) continue;
+      if (showTurns) {
+        if (previous != null) {
+          yield (text: '\n\n', word: null, speaker: null, time: null);
+          previous = null;
+        }
+        final id = segment.speaker;
+        if (id != null) {
+          yield (
+            text: transcript.speakerLabel(id),
+            word: null,
+            speaker: id,
+            time: null,
+          );
+          final seconds = segment.startMs ~/ 1000;
+          final display =
+              '${(seconds ~/ 60).toString().padLeft(2, '0')}:${(seconds % 60).toString().padLeft(2, '0')}';
+          yield (
+            text: '  ·  $display\n',
+            word: null,
+            speaker: null,
+            time: segment.startMs,
+          );
+        }
+      }
+      for (final word in segment.words) {
+        if (previous != null) {
+          final separator = wordSeparator(previous.text, word.text);
+          if (separator.isNotEmpty) {
+            yield (text: separator, word: null, speaker: null, time: null);
+          }
+        }
+        yield (text: word.text, word: word, speaker: null, time: word.startMs);
+        previous = word;
+      }
+    }
+  }
+
+  TapGestureRecognizer _tap(VoidCallback callback) {
+    final recognizer = TapGestureRecognizer()..onTap = callback;
+    _recognizers.add(recognizer);
+    return recognizer;
+  }
 
   @override
   void dispose() {
@@ -604,20 +688,15 @@ class _MemoParagraphState extends State<_MemoParagraph> {
     var offset = 0;
     var start = -1, end = -1;
     var found = false;
-    final words = [
-      for (final segment in widget.memo.transcript!.segments) ...segment.words,
-    ];
-    for (var i = 0; i < words.length; i++) {
-      final word = words[i];
-      if (!found) {
+    for (final part in _parts()) {
+      final word = part.word;
+      if (!found && word != null) {
         start = offset;
         end = offset + word.text.length;
         found = word.endMs > localMs;
       }
-      offset += word.text.length;
-      if (i + 1 < words.length) {
-        offset += wordSeparator(word.text, words[i + 1].text).length;
-      }
+      offset += part.text.length;
+      if (found) break;
     }
     if (start < 0) return null;
     final boxes = render.getBoxesForSelection(
@@ -640,55 +719,63 @@ class _MemoParagraphState extends State<_MemoParagraph> {
 
     final tape = context.tape;
     final spans = <InlineSpan>[];
-    final words = [
-      for (final segment in widget.memo.transcript!.segments) ...segment.words,
-    ];
-    for (var i = 0; i < words.length; i++) {
-      final word = words[i];
-      final wordGlobalStart = widget.tape.toGlobalMs(
-        widget.memoIndex,
-        word.startMs,
-      );
-      final wordGlobalEnd = widget.tape.toGlobalMs(
-        widget.memoIndex,
-        word.endMs,
-      );
+    for (final part in _parts()) {
+      final speaker = part.speaker;
+      if (speaker != null) {
+        final rename = widget.onRenameSpeaker;
+        spans.add(
+          TextSpan(
+            text: part.text,
+            recognizer: rename == null ? null : _tap(() => rename(speaker)),
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+        );
+        continue;
+      }
+      final time = part.time;
+      if (time == null) {
+        spans.add(TextSpan(text: part.text));
+        continue;
+      }
+      final start = widget.tape.toGlobalMs(widget.memoIndex, time);
+      final word = part.word;
       final isCurrent =
-          widget.globalMs >= wordGlobalStart && widget.globalMs < wordGlobalEnd;
-      final recognizer = TapGestureRecognizer()
-        ..onTap = () => widget.onSeekGlobalMs?.call(wordGlobalStart);
-      _recognizers.add(recognizer);
+          word != null &&
+          widget.globalMs >= start &&
+          widget.globalMs <
+              widget.tape.toGlobalMs(widget.memoIndex, word.endMs);
       spans.add(
         TextSpan(
-          text: word.text,
-          recognizer: recognizer,
+          text: part.text,
+          recognizer: _tap(() => widget.onSeekGlobalMs?.call(start)),
           style: isCurrent
               ? TextStyle(
                   backgroundColor: tape.highlight,
                   fontWeight: FontWeight.w700,
                 )
+              : word == null
+              ? TextStyle(color: tape.ink2)
               : null,
         ),
       );
-      if (i + 1 < words.length) {
-        final separator = wordSeparator(word.text, words[i + 1].text);
-        if (separator.isNotEmpty) spans.add(TextSpan(text: separator));
-      }
     }
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: GestureDetector(
         onLongPress: widget.onCopy,
-        child: Text.rich(
-          TextSpan(children: spans),
+        child: KeyedSubtree(
           key: ValueKey('transcript-paragraph-${widget.memo.id}'),
-          style: TextStyle(
-            fontSize: 12.5,
-            height: 1.75,
-            color: tape.ink,
-            // Han unification: kanji vs hanzi glyph variants follow the
-            // memo's language, not the app locale.
-            locale: contentLocale(widget.memo.transcript!.languageCode),
+          child: Text.rich(
+            TextSpan(children: spans),
+            key: _textKey,
+            style: TextStyle(
+              fontSize: 12.5,
+              height: 1.75,
+              color: tape.ink,
+              // Han unification: kanji vs hanzi glyph variants follow the
+              // memo's language, not the app locale.
+              locale: contentLocale(widget.memo.transcript!.languageCode),
+            ),
           ),
         ),
       ),

@@ -16,6 +16,7 @@ class AppSettings {
     this.chatGptModel = 'gpt-6-luna',
     this.chatGptReasoning = 'high',
     this.summariesEnabled = true,
+    this.speakerDetectionEnabled = false,
     this.theme = 'system',
     this.firstRunDone = false,
   });
@@ -35,6 +36,7 @@ class AppSettings {
   final String chatGptModel;
   final String chatGptReasoning;
   final bool summariesEnabled;
+  final bool speakerDetectionEnabled;
 
   /// 'system' | 'light' | 'dark'.
   final String theme;
@@ -62,6 +64,7 @@ class AppSettings {
     chatGptModel: rows['chatGptModel'] ?? 'gpt-6-luna',
     chatGptReasoning: rows['chatGptReasoning'] ?? 'high',
     summariesEnabled: rows['summariesEnabled'] != '0',
+    speakerDetectionEnabled: rows['speakerDetectionEnabled'] == '1',
     // A `transcriptCleanup` row may linger from pre-removal builds
     // (§6.8 retired 2026-07-13); it is simply ignored.
     theme: rows['theme'] ?? 'system',
@@ -103,6 +106,8 @@ class SettingsRepository {
   Future<void> setAppLanguage(String? code) => _set('appLanguage', code);
   Future<void> setChimeEnabled(bool on) => _set('chimeEnabled', on ? '1' : '0');
   Future<void> setWhisperTier(String tier) => _set('whisperTier', tier);
+  Future<void> setSpeakerDetectionEnabled(bool enabled) =>
+      _set('speakerDetectionEnabled', enabled ? '1' : '0');
   Future<void> setLlmTier(String tier) => _set('llmTier', tier);
   Future<void> setLocalSummaryInstructions(String value) {
     if (value.length > 2000) {

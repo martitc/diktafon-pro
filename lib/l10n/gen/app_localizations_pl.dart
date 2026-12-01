@@ -9,6 +9,31 @@ class AppLocalizationsPl extends AppLocalizations {
   AppLocalizationsPl([String locale = 'pl']) : super(locale);
 
   @override
+  String get separateSpeakers => 'Rozdziel rozmówców';
+
+  @override
+  String get speakerDetectionDescription =>
+      'Analizuj głosy w nowych nagraniach na urządzeniu';
+
+  @override
+  String get speakerModelsDownload =>
+      'Pobierz 35 MB modeli, by rozróżniać głosy na tym telefonie.';
+
+  @override
+  String get speakerModelsFailed =>
+      'Nie udało się pobrać modeli głosów. Spróbuj ponownie.';
+
+  @override
+  String get separatingSpeakers => 'Rozdzielanie rozmówców…';
+
+  @override
+  String get speakerAnalysisFailed =>
+      'Nie udało się rozróżnić głosów w tej notatce. Spróbuj ponownie z jej menu.';
+
+  @override
+  String get speakerRename => 'Zmień nazwę rozmówcy';
+
+  @override
   String get untitledCassette => 'Kaseta bez nazwy';
 
   @override

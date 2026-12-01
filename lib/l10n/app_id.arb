@@ -1,4 +1,11 @@
 {
+  "separateSpeakers": "Pisahkan pembicara",
+  "speakerDetectionDescription": "Analisis suara di perangkat untuk rekaman baru",
+  "speakerModelsDownload": "Unduh model 35 MB untuk memisahkan suara di ponsel ini.",
+  "speakerModelsFailed": "Model suara gagal diunduh. Coba lagi.",
+  "separatingSpeakers": "Memisahkan pembicara…",
+  "speakerAnalysisFailed": "Suara dalam catatan ini tidak dapat dipisahkan. Coba lagi dari menu catatan.",
+  "speakerRename": "Ganti nama pembicara",
   "@@locale": "id",
   "untitledCassette": "Kaset tanpa judul",
   "rename": "Ganti nama",

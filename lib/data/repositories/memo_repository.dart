@@ -138,6 +138,11 @@ class MemoRepository {
         MemosCompanion(memoSummary: Value(summary), status: Value(status.name)),
       );
 
+  Future<void> setSpeakerAnalysisFailure(String id, Transcript transcript) =>
+      (_db.update(_db.memos)..where((m) => m.id.equals(id))).write(
+        MemosCompanion(transcript: Value(jsonEncode(transcript.toJson()))),
+      );
+
   /// Wipes every enrichment artifact so the memo re-enters the pipeline
   /// from scratch (re-transcribe with a newly installed model): transcript,
   /// preserved raw take, gist and detected language all go; audio stays.

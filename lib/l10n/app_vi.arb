@@ -1,4 +1,11 @@
 {
+  "separateSpeakers": "Tách người nói",
+  "speakerDetectionDescription": "Phân tích giọng nói trên thiết bị cho các bản ghi mới",
+  "speakerModelsDownload": "Tải 35 MB mô hình để tách giọng nói trên điện thoại này.",
+  "speakerModelsFailed": "Không thể tải mô hình giọng nói. Hãy thử lại.",
+  "separatingSpeakers": "Đang tách người nói…",
+  "speakerAnalysisFailed": "Không thể tách giọng nói trong ghi chú này. Hãy thử lại từ menu ghi chú.",
+  "speakerRename": "Đổi tên người nói",
   "@@locale": "vi",
   "untitledCassette": "Băng cassette chưa đặt tên",
   "rename": "Đổi tên",

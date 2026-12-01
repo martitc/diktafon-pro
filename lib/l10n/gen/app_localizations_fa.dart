@@ -9,6 +9,30 @@ class AppLocalizationsFa extends AppLocalizations {
   AppLocalizationsFa([String locale = 'fa']) : super(locale);
 
   @override
+  String get separateSpeakers => 'تفکیک گویندگان';
+
+  @override
+  String get speakerDetectionDescription => 'تحلیل محلی صداها در ضبط‌های جدید';
+
+  @override
+  String get speakerModelsDownload =>
+      'برای تفکیک صداها در این گوشی، ۳۵ مگابایت مدل دانلود کنید.';
+
+  @override
+  String get speakerModelsFailed =>
+      'دانلود مدل‌های صدا ناموفق بود. دوباره تلاش کنید.';
+
+  @override
+  String get separatingSpeakers => 'در حال تفکیک گویندگان…';
+
+  @override
+  String get speakerAnalysisFailed =>
+      'تفکیک صداهای این یادداشت انجام نشد. از منوی آن دوباره تلاش کنید.';
+
+  @override
+  String get speakerRename => 'تغییر نام گوینده';
+
+  @override
   String get untitledCassette => 'کاست بی‌نام';
 
   @override

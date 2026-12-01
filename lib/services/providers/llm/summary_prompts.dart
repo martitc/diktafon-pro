@@ -235,7 +235,10 @@ Future<String> summarizeMemoContent(
   final language = languageName(languageCode);
   final preference = _customPreference(instructions);
   final sections = <String>[];
-  for (final section in _summaryChunks(text, transcriptTokenBudget)) {
+  for (final section in _summaryChunks(
+    transcript.dialogueText,
+    transcriptTokenBudget,
+  )) {
     final points = (await complete(
       LlmPrompt(
         _system,
@@ -245,6 +248,7 @@ Future<String> summarizeMemoContent(
         'points, each starting with • on a new line. Capture the main facts, '
         'decisions, to-dos and dates mentioned. Preserve exact numbers and '
         'units when stated. Include only what the transcript supports. '
+        'Use speaker labels for attribution when the excerpt provides them. '
         'Only output the points.\n/no_think',
         maxTokens: 192,
         preserveLineBreaks: true,
@@ -264,7 +268,7 @@ LlmPrompt memoSummaryPrompt(
   required String languageCode,
   String instructions = '',
 }) {
-  final text = truncateTokens(t.plainText, transcriptTokenBudget);
+  final text = truncateTokens(t.dialogueText, transcriptTokenBudget);
   final preference = _customPreference(instructions);
   return LlmPrompt(
     _system,

@@ -1,4 +1,11 @@
 {
+  "separateSpeakers": "Separar falantes",
+  "speakerDetectionDescription": "Analisar as vozes localmente nas novas gravações",
+  "speakerModelsDownload": "Baixe 35 MB de modelos para separar as vozes neste celular.",
+  "speakerModelsFailed": "Não foi possível baixar os modelos de voz. Tente de novo.",
+  "separatingSpeakers": "Separando falantes…",
+  "speakerAnalysisFailed": "Não foi possível separar as vozes desta nota. Tente de novo no menu da nota.",
+  "speakerRename": "Renomear falante",
   "@@locale": "pt",
   "untitledCassette": "Cassete sem título",
   "rename": "Renomear",

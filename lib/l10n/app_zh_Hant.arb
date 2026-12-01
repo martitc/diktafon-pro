@@ -1,4 +1,11 @@
 {
+  "separateSpeakers": "區分說話者",
+  "speakerDetectionDescription": "在裝置上分析新錄音的聲音",
+  "speakerModelsDownload": "下載 35 MB 的模型，在這部手機上區分說話者。",
+  "speakerModelsFailed": "無法下載語音模型。請再試一次。",
+  "separatingSpeakers": "正在區分說話者…",
+  "speakerAnalysisFailed": "無法區分這則筆記的說話者。請從筆記選單再試一次。",
+  "speakerRename": "重新命名說話者",
   "@@locale": "zh_Hant",
   "untitledCassette": "未命名卡帶",
   "rename": "重新命名",

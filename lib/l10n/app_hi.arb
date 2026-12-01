@@ -1,4 +1,11 @@
 {
+  "separateSpeakers": "वक्ताओं को अलग करें",
+  "speakerDetectionDescription": "नई रिकॉर्डिंग की आवाज़ों का फ़ोन पर विश्लेषण करें",
+  "speakerModelsDownload": "इस फ़ोन पर आवाज़ें अलग करने के लिए 35 एमबी के मॉडल डाउनलोड करें।",
+  "speakerModelsFailed": "आवाज़ के मॉडल डाउनलोड नहीं हो सके। फिर कोशिश करें।",
+  "separatingSpeakers": "वक्ताओं को अलग किया जा रहा है…",
+  "speakerAnalysisFailed": "इस नोट की आवाज़ें अलग नहीं हो सकीं। नोट के मेन्यू से फिर कोशिश करें।",
+  "speakerRename": "वक्ता का नाम बदलें",
   "@@locale": "hi",
   "untitledCassette": "बिना नाम की कैसेट",
   "rename": "नाम बदलें",

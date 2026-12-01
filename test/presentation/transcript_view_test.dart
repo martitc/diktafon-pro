@@ -69,6 +69,80 @@ void main() {
     matching: find.byType(RichText),
   );
 
+  testWidgets('a speaker label edits one voice and its timestamp seeks', (
+    tester,
+  ) async {
+    final memo = Memo(
+      id: 'dialogue',
+      cassetteId: 'c1',
+      filePath: '/dev/null',
+      durationMs: 2000,
+      createdAt: DateTime(2026),
+      status: MemoStatus.ready,
+      transcript: const Transcript(
+        languageCode: 'es',
+        speakerNames: {1: 'Ana'},
+        segments: [
+          Segment(
+            startMs: 0,
+            endMs: 800,
+            speaker: 1,
+            words: [Word(text: 'Hola.', startMs: 0, endMs: 800)],
+          ),
+          Segment(
+            startMs: 1100,
+            endMs: 2000,
+            speaker: 2,
+            words: [Word(text: 'Buenos días.', startMs: 1100, endMs: 2000)],
+          ),
+        ],
+      ),
+    );
+    int? editedSpeaker;
+    int? seek;
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: buildTheme(Brightness.light),
+        home: Scaffold(
+          body: TranscriptView(
+            tape: Tape([memo]),
+            colorSeed: 0,
+            globalMs: 0,
+            currentMemoIndex: 0,
+            playing: false,
+            onRenameSpeaker: (_, id) => editedSpeaker = id,
+            onSeekGlobalMs: (position) => seek = position,
+          ),
+        ),
+      ),
+    );
+
+    final finder = transcriptParagraph('dialogue');
+    final render = tester.renderObject<RenderParagraph>(finder);
+    final text = tester.widget<RichText>(finder).text.toPlainText();
+    expect(text, contains('Hola.\n\nSpeaker 2'));
+    Future<void> tapText(String substring) async {
+      final start = text.indexOf(substring);
+      final box = render
+          .getBoxesForSelection(
+            TextSelection(
+              baseOffset: start,
+              extentOffset: start + substring.length,
+            ),
+          )
+          .first
+          .toRect();
+      await tester.tapAt(render.localToGlobal(box.center));
+    }
+
+    await tapText('Speaker 2');
+    expect(editedSpeaker, 2);
+    await tapText('00:01');
+    expect(seek, 1100);
+  });
+
   /// The on-screen rect of `m<memo>w<word>` — null while its paragraph
   /// isn't built (virtualized away).
   Rect? wordRect(WidgetTester tester, int memo, int word) {

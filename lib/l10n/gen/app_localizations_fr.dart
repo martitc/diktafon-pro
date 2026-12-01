@@ -9,6 +9,31 @@ class AppLocalizationsFr extends AppLocalizations {
   AppLocalizationsFr([String locale = 'fr']) : super(locale);
 
   @override
+  String get separateSpeakers => 'Séparer les intervenants';
+
+  @override
+  String get speakerDetectionDescription =>
+      'Distinguer les voix localement dans les nouveaux enregistrements';
+
+  @override
+  String get speakerModelsDownload =>
+      'Téléchargez 35 Mo de modèles pour distinguer les voix sur ce téléphone.';
+
+  @override
+  String get speakerModelsFailed =>
+      'Le téléchargement des modèles a échoué. Réessayez.';
+
+  @override
+  String get separatingSpeakers => 'Séparation des intervenants…';
+
+  @override
+  String get speakerAnalysisFailed =>
+      'Les voix de cette note n’ont pas pu être distinguées. Réessayez dans le menu de la note.';
+
+  @override
+  String get speakerRename => 'Renommer l’intervenant';
+
+  @override
   String get untitledCassette => 'Cassette sans titre';
 
   @override

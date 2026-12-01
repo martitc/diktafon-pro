@@ -3,6 +3,16 @@
 All notable changes to Diktafon are documented in this file. Versions
 correspond to git tags (`v*`); dates are tag dates.
 
+## [1.0.16] — 2026-12-01
+
+### Added
+
+- Separate speaker turns on Android with a local model. Apply clear Spanish
+  or Catalan self-introductions as names and edit names from the transcript.
+- Keep speaker labels in copied text, cassette exports and summary inputs.
+- Retry speaker analysis from a saved transcript and retain its words if
+  voice separation fails.
+
 ## [1.0.13] — 2026-10-29
 
 ### Fixed

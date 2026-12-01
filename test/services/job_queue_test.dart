@@ -6,7 +6,9 @@ import 'package:diktafon/data/repositories/memo_repository.dart';
 import 'package:diktafon/data/repositories/settings_repository.dart';
 import 'package:diktafon/domain/models.dart';
 import 'package:diktafon/domain/processing_progress.dart';
+import 'package:diktafon/domain/speaker_turns.dart';
 import 'package:diktafon/services/processing/job_queue.dart';
+import 'package:diktafon/services/providers/speakers/local_speaker_analyzer.dart';
 import 'package:diktafon/services/providers/summarization_provider.dart';
 import 'package:diktafon/services/providers/transcription_provider.dart';
 import 'package:drift/native.dart';
@@ -167,6 +169,27 @@ class FakeSummarizationProvider implements SummarizationProvider {
   }
 }
 
+class TestSpeakerAnalyzer implements SpeakerAnalyzer {
+  int calls = 0;
+  bool fails = false;
+  Future<void> Function()? beforeAnalysis;
+
+  @override
+  bool get ready => true;
+
+  @override
+  Future<Transcript> separate(
+    AudioRef audio,
+    Transcript source,
+    CancelToken cancel,
+  ) async {
+    calls++;
+    await beforeAnalysis?.call();
+    if (fails) throw StateError('engine unavailable');
+    return assignSpeakerTurns(source, [SpeakerRegion(0, source.endMs, 0)]);
+  }
+}
+
 void main() {
   late AppDatabase db;
   late MemoRepository memos;
@@ -174,6 +197,7 @@ void main() {
   late SettingsRepository settings;
   late FakeTranscriptionProvider engine;
   late FakeSummarizationProvider llm;
+  late TestSpeakerAnalyzer speakerAnalyzer;
   late JobQueue queue;
 
   setUp(() async {
@@ -183,6 +207,7 @@ void main() {
     settings = SettingsRepository(db);
     engine = FakeTranscriptionProvider();
     llm = FakeSummarizationProvider();
+    speakerAnalyzer = TestSpeakerAnalyzer();
     queue = JobQueue(
       db,
       memos,
@@ -191,6 +216,7 @@ void main() {
       () => engine,
       () => llm,
       retryDelayUnit: Duration.zero,
+      speakers: speakerAnalyzer,
     );
     await db
         .into(db.cassettes)
@@ -254,6 +280,65 @@ void main() {
   }
 
   group('M2 pipeline (transcription)', () {
+    test(
+      'stores the words before speaker detection and summarizes the labeled text',
+      () async {
+        await settings.setSpeakerDetectionEnabled(true);
+        engine.result = shortTranscript(
+          'es',
+          'Me llamo Ana. El jueves revisamos el informe.',
+        );
+        await seedMemo('m1');
+        speakerAnalyzer.beforeAnalysis = () async {
+          expect((await memoRow('m1')).transcript, isNotNull);
+          expect(llm.cassetteCalls, 0);
+        };
+
+        await queue.enqueueTranscription('m1');
+        await queue.drain();
+
+        expect(speakerAnalyzer.calls, 1);
+        expect((await memoRow('m1')).transcript, contains('"1":"Ana"'));
+        expect(llm.lastDigests!.single.memoSummary, startsWith('Ana:'));
+
+        await queue.renameSpeaker('m1', 1, 'Anna');
+        await queue.drain();
+        expect(llm.lastDigests!.single.memoSummary, startsWith('Anna:'));
+        expect(engine.calls, 1);
+        expect(speakerAnalyzer.calls, 1);
+      },
+    );
+
+    test(
+      'the original transcript remains usable after a failed analysis',
+      () async {
+        await settings.setSpeakerDetectionEnabled(true);
+        speakerAnalyzer.fails = true;
+        engine.result = shortTranscript('ca', 'Portaré els papers dilluns.');
+        await seedMemo('m1');
+        await queue.enqueueTranscription('m1');
+        await queue.drain();
+        expect((await memoRow('m1')).status, 'ready');
+        expect(
+          (await memoRow('m1')).transcript,
+          contains('"speakerAnalysisFailed":true'),
+        );
+        expect(
+          llm.lastDigests!.single.memoSummary,
+          'Portaré els papers dilluns.',
+        );
+
+        speakerAnalyzer.fails = false;
+        await queue.enqueueSpeakerSeparation('m1');
+        await queue.drain();
+        expect(engine.calls, 1);
+        expect(
+          llm.lastDigests!.single.memoSummary,
+          'Speaker 1: Portaré els papers dilluns.',
+        );
+      },
+    );
+
     test(
       'publishes measured transcription progress and clears it at completion',
       () async {

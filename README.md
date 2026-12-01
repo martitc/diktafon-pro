@@ -62,8 +62,13 @@ recordings.
   no network required.
 - **Tap-to-seek transcripts** — tap any word in a transcript and the tape
   jumps right there.
-- **Summaries that keep up** — a one-sentence gist of each longer memo, a
-  summary of the whole cassette, and suggested titles for unnamed ones.
+- **Speaker turns on Android** — choose **Separate speakers** in Settings
+  for new recordings, or use the memo menu on a saved transcript. The first
+  use downloads about 35 MB of models. Tap a speaker name to edit it or the
+  timestamp to hear the turn. Clear first-person introductions in Spanish
+  and Catalan can name the speaker.
+- **Summaries that keep up** — a gist of each longer memo, key points from
+  full-length recordings, cassette summaries, and suggested titles.
 - **Noise-aware transcription** — voice-activity detection keeps background
   noise and silence from turning into invented sentences (no phantom words
   on a windy pause), and the default model adds a rumble filter that helps

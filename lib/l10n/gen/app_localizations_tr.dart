@@ -9,6 +9,31 @@ class AppLocalizationsTr extends AppLocalizations {
   AppLocalizationsTr([String locale = 'tr']) : super(locale);
 
   @override
+  String get separateSpeakers => 'Konuşmacıları ayır';
+
+  @override
+  String get speakerDetectionDescription =>
+      'Yeni kayıtlardaki sesleri cihazda analiz et';
+
+  @override
+  String get speakerModelsDownload =>
+      'Bu telefonda sesleri ayırmak için 35 MB model indir.';
+
+  @override
+  String get speakerModelsFailed =>
+      'Ses modelleri indirilemedi. Tekrar deneyin.';
+
+  @override
+  String get separatingSpeakers => 'Konuşmacılar ayrılıyor…';
+
+  @override
+  String get speakerAnalysisFailed =>
+      'Bu nottaki sesler ayrılamadı. Not menüsünden tekrar deneyin.';
+
+  @override
+  String get speakerRename => 'Konuşmacıyı yeniden adlandır';
+
+  @override
   String get untitledCassette => 'Adsız kaset';
 
   @override

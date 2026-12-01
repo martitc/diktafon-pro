@@ -1,4 +1,11 @@
 {
+  "separateSpeakers": "Rozdziel rozmówców",
+  "speakerDetectionDescription": "Analizuj głosy w nowych nagraniach na urządzeniu",
+  "speakerModelsDownload": "Pobierz 35 MB modeli, by rozróżniać głosy na tym telefonie.",
+  "speakerModelsFailed": "Nie udało się pobrać modeli głosów. Spróbuj ponownie.",
+  "separatingSpeakers": "Rozdzielanie rozmówców…",
+  "speakerAnalysisFailed": "Nie udało się rozróżnić głosów w tej notatce. Spróbuj ponownie z jej menu.",
+  "speakerRename": "Zmień nazwę rozmówcy",
   "@@locale": "pl",
   "untitledCassette": "Kaseta bez nazwy",
   "rename": "Zmień nazwę",
