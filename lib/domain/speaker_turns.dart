@@ -17,6 +17,38 @@ Transcript assignSpeakerTurns(
   if (source.isEmpty) return source;
   final sorted = regions.where((r) => r.endMs > r.startMs).toList()
     ..sort((a, b) => a.startMs.compareTo(b.startMs));
+  if (!preserveNames) {
+    // Very short clusters are often fragments of a neighboring voice. Keep
+    // their words, but do not turn a fleeting cluster into a new person.
+    const minSpeakerEvidenceMs = 4000;
+    const minSpeakerSharePercent = 15;
+    final evidence = <int, List<SpeakerRegion>>{};
+    for (final region in sorted) {
+      evidence.putIfAbsent(region.speaker, () => []).add(region);
+    }
+    final durations = <int, int>{};
+    for (final entry in evidence.entries) {
+      var end = -1;
+      var duration = 0;
+      for (final region in entry.value) {
+        if (region.startMs >= end) {
+          duration += region.endMs - region.startMs;
+        } else if (region.endMs > end) {
+          duration += region.endMs - end;
+        }
+        if (region.endMs > end) end = region.endMs;
+      }
+      durations[entry.key] = duration;
+    }
+    final totalEvidence = durations.values.fold<int>(0, (a, b) => a + b);
+    final established = {
+      for (final entry in durations.entries)
+        if (entry.value >= minSpeakerEvidenceMs ||
+            entry.value * 100 >= totalEvidence * minSpeakerSharePercent)
+          entry.key,
+    };
+    sorted.removeWhere((region) => !established.contains(region.speaker));
+  }
   final speakers = <int, int>{};
   final output = <Segment>[];
   var cursor = 0;

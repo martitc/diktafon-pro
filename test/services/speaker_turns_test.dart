@@ -58,6 +58,37 @@ void main() {
     expect(result.plainText, original.plainText);
   });
 
+  test('leaves a fleeting false speaker unattributed', () {
+    final original = Transcript(
+      languageCode: 'es',
+      segments: [
+        Segment(
+          startMs: 100,
+          endMs: 1700,
+          words: [
+            Word(text: 'Soy', startMs: 100, endMs: 500),
+            Word(text: 'Elena.', startMs: 500, endMs: 900),
+          ],
+        ),
+        line('Soy Marcos.', 8100),
+        line('Sí.', 17000),
+      ],
+    );
+
+    final result = assignSpeakerTurns(original, const [
+      SpeakerRegion(0, 7000, 7),
+      SpeakerRegion(8000, 16000, 1),
+      SpeakerRegion(16800, 18200, 9),
+    ]);
+
+    expect(result.segments.map((s) => s.speaker), [1, 2, null]);
+    expect(result.speakerNames, {1: 'Elena', 2: 'Marcos'});
+    expect(
+      result.segments.expand((s) => s.words).map((w) => w.text),
+      original.segments.expand((s) => s.words).map((w) => w.text),
+    );
+  });
+
   test(
     'keeps generic labels for third-party mentions and conflicting names',
     () {
