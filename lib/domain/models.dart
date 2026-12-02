@@ -115,21 +115,40 @@ class Memo {
 
 /// Structured transcription output (§6.3) — engine-agnostic.
 class Transcript {
-  const Transcript({required this.languageCode, required this.segments});
+  const Transcript({
+    required this.languageCode,
+    required this.segments,
+    this.speakerNames = const {},
+    this.speakerAnalysisFailed = false,
+  });
 
   final String languageCode;
   final List<Segment> segments;
+  final Map<int, String> speakerNames;
+  final bool speakerAnalysisFailed;
 
   factory Transcript.fromJson(Map<String, dynamic> json) => Transcript(
     languageCode: json['lang'] as String,
     segments: (json['segments'] as List)
         .map((s) => Segment.fromJson(s as Map<String, dynamic>))
         .toList(),
+    speakerNames: {
+      for (final entry in (json['speakerNames'] as Map? ?? const {}).entries)
+        if (int.tryParse(entry.key.toString()) case final int id)
+          if (id > 0)
+            if (entry.value case final String name) id: name,
+    },
+    speakerAnalysisFailed: json['speakerAnalysisFailed'] == true,
   );
 
   Map<String, dynamic> toJson() => {
     'lang': languageCode,
     'segments': segments.map((s) => s.toJson()).toList(),
+    if (speakerNames.isNotEmpty)
+      'speakerNames': {
+        for (final e in speakerNames.entries) '${e.key}': e.value,
+      },
+    if (speakerAnalysisFailed) 'speakerAnalysisFailed': true,
   };
 
   /// Last known position, used when a restored memo has no playable file.
@@ -140,12 +159,47 @@ class Transcript {
 
   bool get isEmpty => segments.every((s) => s.words.isEmpty);
 
-  /// The transcript flattened to plain text — one line per segment (clipboard
-  /// copy, LLM prompts; words are stored trimmed). Joins are script-aware:
+  bool get hasSpeakerTurns => segments.any((s) => s.speaker != null);
+
+  Transcript withSpeakerFailure() => Transcript(
+    languageCode: languageCode,
+    segments: segments,
+    speakerNames: speakerNames,
+    speakerAnalysisFailed: true,
+  );
+
+  String speakerLabel(int speaker) =>
+      speakerNames[speaker] ?? 'Speaker $speaker';
+
+  Transcript withSpeakerName(int speaker, String input) {
+    final name = input.trim().replaceAll(RegExp(r'\s+'), ' ');
+    final names = Map<int, String>.of(speakerNames);
+    if (name.isEmpty) {
+      names.remove(speaker);
+    } else {
+      names[speaker] = name;
+    }
+    return Transcript(
+      languageCode: languageCode,
+      segments: segments,
+      speakerNames: Map.unmodifiable(names),
+      speakerAnalysisFailed: speakerAnalysisFailed,
+    );
+  }
+
+  /// One line per segment for text edits and estimates. Joins are script-aware:
   /// CJK words sit flush, spaced scripts keep their spaces.
-  String get plainText => segments
-      .map((s) => joinWords(s.words.map((w) => w.text)))
-      .where((line) => line.isNotEmpty)
+  String get plainText =>
+      segments.map((s) => s.text).where((line) => line.isNotEmpty).join('\n');
+
+  /// Copy, export and summarization keep the names alongside the words.
+  String get dialogueText => segments
+      .where((s) => s.words.isNotEmpty)
+      .map(
+        (s) => s.speaker == null
+            ? s.text
+            : '${speakerLabel(s.speaker!)}: ${s.text}',
+      )
       .join('\n');
 }
 
@@ -154,11 +208,15 @@ class Segment {
     required this.startMs,
     required this.endMs,
     required this.words,
+    this.speaker,
   });
 
   final int startMs;
   final int endMs;
   final List<Word> words;
+  final int? speaker;
+
+  String get text => joinWords(words.map((w) => w.text));
 
   factory Segment.fromJson(Map<String, dynamic> json) => Segment(
     startMs: json['s'] as int,
@@ -166,12 +224,14 @@ class Segment {
     words: (json['w'] as List)
         .map((w) => Word.fromJson(w as Map<String, dynamic>))
         .toList(),
+    speaker: json['speaker'] as int?,
   );
 
   Map<String, dynamic> toJson() => {
     's': startMs,
     'e': endMs,
     'w': words.map((w) => w.toJson()).toList(),
+    if (speaker != null) 'speaker': speaker,
   };
 }
 

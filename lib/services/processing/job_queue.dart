@@ -15,6 +15,7 @@ import '../../domain/processing_progress.dart' as progress;
 import '../providers/llm/summary_prompts.dart' show estimateTokens;
 import '../audio/audio_transcoder.dart';
 import '../providers/summarization_provider.dart';
+import '../providers/speakers/local_speaker_analyzer.dart';
 import '../providers/transcription_provider.dart';
 import 'chinese_script.dart';
 
@@ -28,6 +29,7 @@ enum JobType {
   transcribe,
   cleanupTranscript,
   summarizeMemo,
+  separateSpeakers,
   updateCassetteSummary,
   recomputeCassetteSummary,
   transcodeAudio;
@@ -72,6 +74,7 @@ class JobQueue {
     this._transcription,
     this._summarization, {
     this._transcoder,
+    this._speakers,
     this._retryDelayUnit = const Duration(seconds: 1),
     this._systemZhScript = _defaultZhScript,
   });
@@ -82,6 +85,7 @@ class JobQueue {
   final SettingsRepository _settings;
   final TranscriptionProvider Function() _transcription;
   final SummarizationProvider Function() _summarization;
+  final SpeakerAnalyzer? _speakers;
 
   /// §6.4: encodes finished WAV captures to the archival AAC. Null (tests
   /// that predate it) keeps transcode jobs parked in the queue.
@@ -124,6 +128,43 @@ class JobQueue {
   /// either form, so nothing waits on this.
   Future<void> enqueueTranscode(String memoId) async {
     await _insertJob(JobType.transcodeAudio, memoId);
+    unawaited(drain());
+  }
+
+  Future<void> enqueueSpeakerSeparation(String memoId) async {
+    if (!(_speakers?.ready ?? false)) return;
+    await _db.transaction(() async {
+      final row = await _memoRow(memoId);
+      if (row?.transcript == null ||
+          row?.status == MemoStatus.transcribing.name) {
+        return;
+      }
+      final active =
+          await (_db.select(_db.jobs)..where(
+                (j) =>
+                    j.targetId.equals(memoId) &
+                    j.type.equals(JobType.separateSpeakers.name) &
+                    j.status.isIn(['queued', 'running']),
+              ))
+              .get();
+      if (active.isEmpty) await _insertJob(JobType.separateSpeakers, memoId);
+    });
+    unawaited(drain());
+  }
+
+  Future<void> renameSpeaker(String memoId, int id, String name) async {
+    await _db.transaction(() async {
+      final row = await _memoRow(memoId);
+      if (row == null || row.status == MemoStatus.transcribing.name) return;
+      final source = _decodeTranscript(row.transcript);
+      if (source == null ||
+          !source.segments.any((segment) => segment.speaker == id)) {
+        return;
+      }
+      final updated = source.withSpeakerName(id, name);
+      if (updated.speakerNames[id] == source.speakerNames[id]) return;
+      await _storeSpeakerTranscript(row, updated);
+    });
     unawaited(drain());
   }
 
@@ -278,6 +319,7 @@ class JobQueue {
       // Legacy cleanup rows only hand over to the gist — no LLM involved,
       // so they are always runnable.
       runnable.add(JobType.cleanupTranscript.name);
+      runnable.add(JobType.separateSpeakers.name);
       // Transcoding needs no model, only a wired platform encoder.
       if (_transcoder != null) runnable.add(JobType.transcodeAudio.name);
       if (settings.summariesEnabled && llmReady) {
@@ -312,6 +354,8 @@ class JobQueue {
           await _legacyCleanupPassthrough(job.targetId);
         case JobType.summarizeMemo:
           await _summarizeMemo(job.targetId);
+        case JobType.separateSpeakers:
+          await _separateSpeakers(job.targetId);
         case JobType.updateCassetteSummary:
         case JobType.recomputeCassetteSummary:
           await _updateCassetteSummary(job.targetId);
@@ -441,6 +485,7 @@ class JobQueue {
                     JobType.transcribe.name,
                     JobType.cleanupTranscript.name,
                     JobType.summarizeMemo.name,
+                    JobType.separateSpeakers.name,
                   ]),
             ))
             .get();
@@ -564,6 +609,15 @@ class JobQueue {
               _transcriptText(row.transcript) != null) {
             await _enqueueCassetteUpdate(row.cassetteId);
           }
+        } else if (settings.speakerDetectionEnabled &&
+            (_speakers?.ready ?? false)) {
+          // Persist the words before entering the native speaker engine.
+          await _memos.setTranscript(
+            memoId,
+            transcript,
+            _wantsGist(transcript) ? MemoStatus.transcribed : MemoStatus.ready,
+          );
+          await _insertJob(JobType.separateSpeakers, memoId);
         } else if (!_wantsGist(transcript)) {
           // Short transcript (§6.7): it is its own summary — the memo is done
           // without ever touching the LLM; only the overview job (which reads
@@ -599,6 +653,77 @@ class JobQueue {
     } finally {
       _active.remove(memoId);
     }
+  }
+
+  Future<void> _separateSpeakers(String memoId) async {
+    final row = await _memoRow(memoId);
+    if (row == null) return;
+    final source = _decodeTranscript(row.transcript);
+    if (source == null || source.isEmpty || source.hasSpeakerTurns) return;
+    final analyzer = _speakers;
+    final cancel = CancelToken();
+    _active[memoId] = cancel;
+    _progress.add(
+      progress.ProcessingProgress(
+        targetId: memoId,
+        stage: progress.ProcessingStage.separatingSpeakers,
+      ),
+    );
+    try {
+      Transcript result;
+      try {
+        result = analyzer == null
+            ? source.withSpeakerFailure()
+            : await analyzer.separate(AudioRef(row.filePath), source, cancel);
+      } catch (_) {
+        if (cancel.isCancelled) throw const TranscriptionCancelled();
+        result = source.withSpeakerFailure();
+      }
+      await _db.transaction(() async {
+        final current = await _memoRow(memoId);
+        if (cancel.isCancelled ||
+            current == null ||
+            current.transcript != row.transcript) {
+          throw const TranscriptionCancelled();
+        }
+        if (result.speakerAnalysisFailed) {
+          await _memos.setSpeakerAnalysisFailure(memoId, result);
+          if (current.memoSummary == null) {
+            await _enqueueSummaryFor(current, result);
+          }
+        } else {
+          await _storeSpeakerTranscript(current, result);
+        }
+      });
+    } finally {
+      _finishProgress(memoId);
+      _active.remove(memoId);
+    }
+  }
+
+  Future<void> _storeSpeakerTranscript(MemoRow row, Transcript updated) async {
+    await _memos.setEditedTranscript(
+      row.id,
+      updated,
+      _wantsGist(updated) ? MemoStatus.transcribed : MemoStatus.ready,
+    );
+    await _enqueueSummaryFor(row, updated);
+  }
+
+  Future<void> _enqueueSummaryFor(MemoRow row, Transcript transcript) async {
+    if (!_wantsGist(transcript)) {
+      await _enqueueCassetteUpdate(row.cassetteId);
+      return;
+    }
+    final queued =
+        await (_db.select(_db.jobs)..where(
+              (j) =>
+                  j.targetId.equals(row.id) &
+                  j.type.equals(JobType.summarizeMemo.name) &
+                  j.status.equals('queued'),
+            ))
+            .get();
+    if (queued.isEmpty) await _insertJob(JobType.summarizeMemo, row.id);
   }
 
   /// A cleanup row persisted by a pre-removal build (§6.8, retired
@@ -812,13 +937,16 @@ class JobQueue {
 
   /// The digest text of a gistless memo (§6.7): its short transcript,
   /// flattened to one line; null when the memo is silent.
+  Transcript? _decodeTranscript(String? json) => json == null
+      ? null
+      : Transcript.fromJson((jsonDecode(json) as Map).cast<String, dynamic>());
+
   String? _transcriptText(String? transcriptJson) {
-    if (transcriptJson == null) return null;
-    final transcript = Transcript.fromJson(
-      (jsonDecode(transcriptJson) as Map).cast<String, dynamic>(),
-    );
-    if (transcript.isEmpty) return null;
-    return transcript.plainText.replaceAll('\n', ' ');
+    final transcript = _decodeTranscript(transcriptJson);
+    if (transcript == null || transcript.isEmpty) return null;
+    return transcript.hasSpeakerTurns
+        ? transcript.dialogueText
+        : transcript.plainText.replaceAll('\n', ' ');
   }
 
   /// D8: languages are per memo — an explicit Settings override wins (for

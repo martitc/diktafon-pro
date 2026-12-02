@@ -1,4 +1,11 @@
 {
+  "separateSpeakers": "話者を分ける",
+  "speakerDetectionDescription": "新しい録音の声を端末で分析する",
+  "speakerModelsDownload": "この端末で話者を分けるために35 MBのモデルをダウンロードします。",
+  "speakerModelsFailed": "音声モデルをダウンロードできませんでした。もう一度お試しください。",
+  "separatingSpeakers": "話者を分けています…",
+  "speakerAnalysisFailed": "このメモの話者を分けられませんでした。メモのメニューから再試行してください。",
+  "speakerRename": "話者名を変更",
   "@@locale": "ja",
   "untitledCassette": "無題のカセット",
   "rename": "名前を変更",

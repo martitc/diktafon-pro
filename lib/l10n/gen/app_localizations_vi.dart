@@ -9,6 +9,31 @@ class AppLocalizationsVi extends AppLocalizations {
   AppLocalizationsVi([String locale = 'vi']) : super(locale);
 
   @override
+  String get separateSpeakers => 'Tách người nói';
+
+  @override
+  String get speakerDetectionDescription =>
+      'Phân tích giọng nói trên thiết bị cho các bản ghi mới';
+
+  @override
+  String get speakerModelsDownload =>
+      'Tải 35 MB mô hình để tách giọng nói trên điện thoại này.';
+
+  @override
+  String get speakerModelsFailed =>
+      'Không thể tải mô hình giọng nói. Hãy thử lại.';
+
+  @override
+  String get separatingSpeakers => 'Đang tách người nói…';
+
+  @override
+  String get speakerAnalysisFailed =>
+      'Không thể tách giọng nói trong ghi chú này. Hãy thử lại từ menu ghi chú.';
+
+  @override
+  String get speakerRename => 'Đổi tên người nói';
+
+  @override
   String get untitledCassette => 'Băng cassette chưa đặt tên';
 
   @override

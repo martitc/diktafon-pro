@@ -9,6 +9,30 @@ class AppLocalizationsAr extends AppLocalizations {
   AppLocalizationsAr([String locale = 'ar']) : super(locale);
 
   @override
+  String get separateSpeakers => 'تمييز المتحدثين';
+
+  @override
+  String get speakerDetectionDescription =>
+      'تحليل الأصوات محليًا في التسجيلات الجديدة';
+
+  @override
+  String get speakerModelsDownload =>
+      'نزّل نماذج بحجم 35 ميغابايت لتمييز الأصوات على هذا الهاتف.';
+
+  @override
+  String get speakerModelsFailed => 'تعذّر تنزيل نماذج الأصوات. حاول مجددًا.';
+
+  @override
+  String get separatingSpeakers => 'جارٍ تمييز المتحدثين…';
+
+  @override
+  String get speakerAnalysisFailed =>
+      'تعذّر تمييز الأصوات في هذه الملاحظة. أعد المحاولة من قائمتها.';
+
+  @override
+  String get speakerRename => 'تغيير اسم المتحدث';
+
+  @override
   String get untitledCassette => 'كاسيت بلا اسم';
 
   @override

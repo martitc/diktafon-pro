@@ -9,6 +9,31 @@ class AppLocalizationsUk extends AppLocalizations {
   AppLocalizationsUk([String locale = 'uk']) : super(locale);
 
   @override
+  String get separateSpeakers => 'Розділити мовців';
+
+  @override
+  String get speakerDetectionDescription =>
+      'Розпізнавати голоси в нових записах на пристрої';
+
+  @override
+  String get speakerModelsDownload =>
+      'Завантажте 35 МБ моделей, щоб розділяти голоси на цьому телефоні.';
+
+  @override
+  String get speakerModelsFailed =>
+      'Не вдалося завантажити моделі голосів. Спробуйте ще раз.';
+
+  @override
+  String get separatingSpeakers => 'Розділення мовців…';
+
+  @override
+  String get speakerAnalysisFailed =>
+      'Не вдалося розділити голоси в цій нотатці. Спробуйте ще раз із її меню.';
+
+  @override
+  String get speakerRename => 'Перейменувати мовця';
+
+  @override
   String get untitledCassette => 'Касета без назви';
 
   @override

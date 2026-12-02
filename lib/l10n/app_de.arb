@@ -1,4 +1,11 @@
 {
+  "separateSpeakers": "Sprecher trennen",
+  "speakerDetectionDescription": "Stimmen in neuen Aufnahmen lokal erkennen",
+  "speakerModelsDownload": "Lade 35 MB an Modellen herunter, um Stimmen auf diesem Telefon zu trennen.",
+  "speakerModelsFailed": "Die Sprachmodelle konnten nicht geladen werden. Versuche es erneut.",
+  "separatingSpeakers": "Sprecher werden getrennt…",
+  "speakerAnalysisFailed": "Die Stimmen dieser Notiz konnten nicht getrennt werden. Versuche es über ihr Menü erneut.",
+  "speakerRename": "Sprecher umbenennen",
   "@@locale": "de",
   "untitledCassette": "Unbenannte Kassette",
   "rename": "Umbenennen",

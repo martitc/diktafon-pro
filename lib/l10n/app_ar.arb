@@ -1,4 +1,11 @@
 {
+  "separateSpeakers": "تمييز المتحدثين",
+  "speakerDetectionDescription": "تحليل الأصوات محليًا في التسجيلات الجديدة",
+  "speakerModelsDownload": "نزّل نماذج بحجم 35 ميغابايت لتمييز الأصوات على هذا الهاتف.",
+  "speakerModelsFailed": "تعذّر تنزيل نماذج الأصوات. حاول مجددًا.",
+  "separatingSpeakers": "جارٍ تمييز المتحدثين…",
+  "speakerAnalysisFailed": "تعذّر تمييز الأصوات في هذه الملاحظة. أعد المحاولة من قائمتها.",
+  "speakerRename": "تغيير اسم المتحدث",
   "@@locale": "ar",
   "untitledCassette": "كاسيت بلا اسم",
   "rename": "إعادة تسمية",

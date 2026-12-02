@@ -1,4 +1,11 @@
 {
+  "separateSpeakers": "Konuşmacıları ayır",
+  "speakerDetectionDescription": "Yeni kayıtlardaki sesleri cihazda analiz et",
+  "speakerModelsDownload": "Bu telefonda sesleri ayırmak için 35 MB model indir.",
+  "speakerModelsFailed": "Ses modelleri indirilemedi. Tekrar deneyin.",
+  "separatingSpeakers": "Konuşmacılar ayrılıyor…",
+  "speakerAnalysisFailed": "Bu nottaki sesler ayrılamadı. Not menüsünden tekrar deneyin.",
+  "speakerRename": "Konuşmacıyı yeniden adlandır",
   "@@locale": "tr",
   "untitledCassette": "Adsız kaset",
   "rename": "Yeniden adlandır",

@@ -1,4 +1,11 @@
 {
+  "separateSpeakers": "Separa i parlanti",
+  "speakerDetectionDescription": "Distingui le voci in locale nelle nuove registrazioni",
+  "speakerModelsDownload": "Scarica 35 MB di modelli per distinguere le voci su questo telefono.",
+  "speakerModelsFailed": "Impossibile scaricare i modelli vocali. Riprova.",
+  "separatingSpeakers": "Separazione dei parlanti…",
+  "speakerAnalysisFailed": "Non è stato possibile distinguere le voci di questa nota. Riprova dal menu della nota.",
+  "speakerRename": "Rinomina il parlante",
   "@@locale": "it",
   "untitledCassette": "Cassetta senza titolo",
   "rename": "Rinomina",

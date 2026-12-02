@@ -9,6 +9,30 @@ class AppLocalizationsId extends AppLocalizations {
   AppLocalizationsId([String locale = 'id']) : super(locale);
 
   @override
+  String get separateSpeakers => 'Pisahkan pembicara';
+
+  @override
+  String get speakerDetectionDescription =>
+      'Analisis suara di perangkat untuk rekaman baru';
+
+  @override
+  String get speakerModelsDownload =>
+      'Unduh model 35 MB untuk memisahkan suara di ponsel ini.';
+
+  @override
+  String get speakerModelsFailed => 'Model suara gagal diunduh. Coba lagi.';
+
+  @override
+  String get separatingSpeakers => 'Memisahkan pembicara…';
+
+  @override
+  String get speakerAnalysisFailed =>
+      'Suara dalam catatan ini tidak dapat dipisahkan. Coba lagi dari menu catatan.';
+
+  @override
+  String get speakerRename => 'Ganti nama pembicara';
+
+  @override
   String get untitledCassette => 'Kaset tanpa judul';
 
   @override

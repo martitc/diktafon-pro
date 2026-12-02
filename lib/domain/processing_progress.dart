@@ -3,6 +3,7 @@ enum ProcessingStage {
   transcribing,
   uploadingAudio,
   processingCloud,
+  separatingSpeakers,
   summarizing,
   finished,
 }

@@ -9,6 +9,27 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
+  String get separateSpeakers => '区分说话人';
+
+  @override
+  String get speakerDetectionDescription => '在设备上分析新录音的声音';
+
+  @override
+  String get speakerModelsDownload => '下载 35 MB 的模型，在此手机上区分说话人。';
+
+  @override
+  String get speakerModelsFailed => '无法下载声音模型。请重试。';
+
+  @override
+  String get separatingSpeakers => '正在区分说话人…';
+
+  @override
+  String get speakerAnalysisFailed => '无法区分此笔记中的说话人。请从笔记菜单重试。';
+
+  @override
+  String get speakerRename => '重命名说话人';
+
+  @override
   String get untitledCassette => '未命名卡带';
 
   @override
@@ -731,6 +752,27 @@ class AppLocalizationsZh extends AppLocalizations {
 /// The translations for Chinese, using the Han script (`zh_Hant`).
 class AppLocalizationsZhHant extends AppLocalizationsZh {
   AppLocalizationsZhHant() : super('zh_Hant');
+
+  @override
+  String get separateSpeakers => '區分說話者';
+
+  @override
+  String get speakerDetectionDescription => '在裝置上分析新錄音的聲音';
+
+  @override
+  String get speakerModelsDownload => '下載 35 MB 的模型，在這部手機上區分說話者。';
+
+  @override
+  String get speakerModelsFailed => '無法下載語音模型。請再試一次。';
+
+  @override
+  String get separatingSpeakers => '正在區分說話者…';
+
+  @override
+  String get speakerAnalysisFailed => '無法區分這則筆記的說話者。請從筆記選單再試一次。';
+
+  @override
+  String get speakerRename => '重新命名說話者';
 
   @override
   String get untitledCassette => '未命名卡帶';

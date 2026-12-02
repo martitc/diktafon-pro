@@ -9,6 +9,27 @@ class AppLocalizationsKo extends AppLocalizations {
   AppLocalizationsKo([String locale = 'ko']) : super(locale);
 
   @override
+  String get separateSpeakers => '화자 구분';
+
+  @override
+  String get speakerDetectionDescription => '새 녹음의 음성을 기기에서 분석';
+
+  @override
+  String get speakerModelsDownload => '이 휴대전화에서 화자를 구분하려면 35MB의 모델을 다운로드하세요.';
+
+  @override
+  String get speakerModelsFailed => '음성 모델을 다운로드하지 못했습니다. 다시 시도하세요.';
+
+  @override
+  String get separatingSpeakers => '화자를 구분하는 중…';
+
+  @override
+  String get speakerAnalysisFailed => '이 메모의 화자를 구분할 수 없습니다. 메모 메뉴에서 다시 시도하세요.';
+
+  @override
+  String get speakerRename => '화자 이름 변경';
+
+  @override
   String get untitledCassette => '제목 없는 카세트';
 
   @override

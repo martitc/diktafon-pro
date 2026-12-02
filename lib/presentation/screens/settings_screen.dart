@@ -20,6 +20,7 @@ import '../widgets/directional_chevrons.dart';
 import '../widgets/ink_progress_bar.dart';
 import '../widgets/ink_toggle.dart';
 import '../widgets/settings_rows.dart';
+import '../widgets/speaker_dialogs.dart';
 import 'backup_screen.dart';
 import 'cloud_provider_dialog.dart';
 
@@ -60,6 +61,7 @@ class SettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider).value ?? const AppSettings();
     final repo = ref.read(settingsRepositoryProvider);
+    final speakerModels = ref.watch(speakerModelsProvider);
     final l10n = context.l10n;
 
     return Scaffold(
@@ -122,6 +124,20 @@ class SettingsScreen extends ConsumerWidget {
                   value: _whisperRowValue(context, ref, settings),
                   onTap: () => _pickModel(context, const ModelPickerDialog()),
                 ),
+                if (speakerModels != null)
+                  SettingsRow(
+                    title: l10n.separateSpeakers,
+                    value: l10n.speakerDetectionDescription,
+                    trailing: InkToggle(
+                      value: settings.speakerDetectionEnabled,
+                      onChanged: (enabled) async {
+                        if (!enabled ||
+                            await ensureSpeakerModels(context, speakerModels)) {
+                          await repo.setSpeakerDetectionEnabled(enabled);
+                        }
+                      },
+                    ),
+                  ),
                 SettingsRow(
                   title: 'Proveedor de resúmenes',
                   value: switch (settings.summaryProvider) {

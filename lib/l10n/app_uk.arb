@@ -1,4 +1,11 @@
 {
+  "separateSpeakers": "Розділити мовців",
+  "speakerDetectionDescription": "Розпізнавати голоси в нових записах на пристрої",
+  "speakerModelsDownload": "Завантажте 35 МБ моделей, щоб розділяти голоси на цьому телефоні.",
+  "speakerModelsFailed": "Не вдалося завантажити моделі голосів. Спробуйте ще раз.",
+  "separatingSpeakers": "Розділення мовців…",
+  "speakerAnalysisFailed": "Не вдалося розділити голоси в цій нотатці. Спробуйте ще раз із її меню.",
+  "speakerRename": "Перейменувати мовця",
   "@@locale": "uk",
   "untitledCassette": "Касета без назви",
   "rename": "Перейменувати",

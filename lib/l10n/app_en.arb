@@ -1,4 +1,11 @@
 {
+  "separateSpeakers": "Separate speakers",
+  "speakerDetectionDescription": "Analyze voices locally in new recordings",
+  "speakerModelsDownload": "Download 35 MB of models to separate voices on this phone.",
+  "speakerModelsFailed": "The speaker models could not be downloaded. Try again.",
+  "separatingSpeakers": "Separating speakers…",
+  "speakerAnalysisFailed": "Speaker separation is unavailable for this note. Try again from the note menu.",
+  "speakerRename": "Rename speaker",
   "@@locale": "en",
   "untitledCassette": "Untitled cassette",
   "rename": "Rename",

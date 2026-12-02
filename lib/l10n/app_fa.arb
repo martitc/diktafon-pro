@@ -1,4 +1,11 @@
 {
+  "separateSpeakers": "تفکیک گویندگان",
+  "speakerDetectionDescription": "تحلیل محلی صداها در ضبط‌های جدید",
+  "speakerModelsDownload": "برای تفکیک صداها در این گوشی، ۳۵ مگابایت مدل دانلود کنید.",
+  "speakerModelsFailed": "دانلود مدل‌های صدا ناموفق بود. دوباره تلاش کنید.",
+  "separatingSpeakers": "در حال تفکیک گویندگان…",
+  "speakerAnalysisFailed": "تفکیک صداهای این یادداشت انجام نشد. از منوی آن دوباره تلاش کنید.",
+  "speakerRename": "تغییر نام گوینده",
   "@@locale": "fa",
   "untitledCassette": "کاست بی‌نام",
   "rename": "تغییر نام",

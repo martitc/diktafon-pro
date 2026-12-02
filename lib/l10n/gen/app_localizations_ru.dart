@@ -9,6 +9,31 @@ class AppLocalizationsRu extends AppLocalizations {
   AppLocalizationsRu([String locale = 'ru']) : super(locale);
 
   @override
+  String get separateSpeakers => 'Разделить говорящих';
+
+  @override
+  String get speakerDetectionDescription =>
+      'Распознавать голоса в новых записях на устройстве';
+
+  @override
+  String get speakerModelsDownload =>
+      'Скачайте 35 МБ моделей, чтобы разделять голоса на этом телефоне.';
+
+  @override
+  String get speakerModelsFailed =>
+      'Не удалось скачать модели голосов. Попробуйте ещё раз.';
+
+  @override
+  String get separatingSpeakers => 'Разделение говорящих…';
+
+  @override
+  String get speakerAnalysisFailed =>
+      'Не удалось разделить голоса в этой заметке. Повторите попытку из её меню.';
+
+  @override
+  String get speakerRename => 'Переименовать говорящего';
+
+  @override
   String get untitledCassette => 'Кассета без названия';
 
   @override

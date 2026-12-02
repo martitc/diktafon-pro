@@ -13,6 +13,7 @@ library;
 import 'dart:math';
 
 import 'models.dart';
+import 'speaker_turns.dart';
 import 'script.dart';
 
 /// Maps [editedText] (the format of [Transcript.plainText]: one line per
@@ -131,7 +132,23 @@ Transcript? retimeEditedTranscript(
       ),
     );
   }
-  return Transcript(languageCode: original.languageCode, segments: segments);
+  final edited = Transcript(
+    languageCode: original.languageCode,
+    segments: segments,
+    speakerNames: original.speakerNames,
+    speakerAnalysisFailed: original.speakerAnalysisFailed,
+  );
+  if (!original.hasSpeakerTurns) return edited;
+  return assignSpeakerTurns(
+    edited,
+    original.segments
+        .where((segment) => segment.speaker != null)
+        .map(
+          (segment) =>
+              SpeakerRegion(segment.startMs, segment.endMs, segment.speaker!),
+        ),
+    preserveNames: true,
+  );
 }
 
 class _TimedToken {

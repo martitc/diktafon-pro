@@ -158,7 +158,7 @@ class CassetteExporter {
         ..writeln(switch (transcript) {
           null => labels.notTranscribed,
           Transcript(isEmpty: true) => labels.noSpeech,
-          _ => _plainText(transcript),
+          _ => transcript.dialogueText,
         })
         ..writeln();
     }
@@ -195,8 +195,6 @@ class CassetteExporter {
         },
     ],
   };
-
-  static String _plainText(Transcript transcript) => transcript.plainText;
 
   static String _stamp(DateTime t) => DateFormat('yyyy-MM-dd HH:mm').format(t);
 

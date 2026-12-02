@@ -1,4 +1,11 @@
 {
+  "separateSpeakers": "Rozlišit mluvčí",
+  "speakerDetectionDescription": "Rozlišovat hlasy v nových nahrávkách přímo v telefonu",
+  "speakerModelsDownload": "Stáhněte 35 MB modelů pro rozlišení hlasů v telefonu.",
+  "speakerModelsFailed": "Modely hlasů se nepodařilo stáhnout. Zkuste to znovu.",
+  "separatingSpeakers": "Rozlišování mluvčích…",
+  "speakerAnalysisFailed": "Hlasy této poznámky se nepodařilo rozlišit. Zkuste to z její nabídky.",
+  "speakerRename": "Přejmenovat mluvčího",
   "@@locale": "cs",
   "untitledCassette": "Kazeta bez názvu",
   "rename": "Přejmenovat",
