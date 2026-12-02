@@ -236,7 +236,7 @@ Future<String> summarizeMemoContent(
   final preference = _customPreference(instructions);
   final sections = <String>[];
   for (final section in _summaryChunks(
-    transcript.dialogueText,
+    transcript.summaryInputText,
     transcriptTokenBudget,
   )) {
     final points = (await complete(
@@ -268,7 +268,7 @@ LlmPrompt memoSummaryPrompt(
   required String languageCode,
   String instructions = '',
 }) {
-  final text = truncateTokens(t.dialogueText, transcriptTokenBudget);
+  final text = truncateTokens(t.summaryInputText, transcriptTokenBudget);
   final preference = _customPreference(instructions);
   return LlmPrompt(
     _system,

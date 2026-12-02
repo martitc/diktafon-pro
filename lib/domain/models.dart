@@ -169,7 +169,7 @@ class Transcript {
   );
 
   String speakerLabel(int speaker) =>
-      speakerNames[speaker] ?? 'Speaker $speaker';
+      speakerNames[speaker] ?? 'Person $speaker';
 
   Transcript withSpeakerName(int speaker, String input) {
     final name = input.trim().replaceAll(RegExp(r'\s+'), ' ');
@@ -192,15 +192,38 @@ class Transcript {
   String get plainText =>
       segments.map((s) => s.text).where((line) => line.isNotEmpty).join('\n');
 
-  /// Copy, export and summarization keep the names alongside the words.
-  String get dialogueText => segments
-      .where((s) => s.words.isNotEmpty)
-      .map(
-        (s) => s.speaker == null
-            ? s.text
-            : '${speakerLabel(s.speaker!)}: ${s.text}',
-      )
-      .join('\n');
+  /// Copy and export show the timestamp of each turn.
+  String get dialogueText => _dialogueLines(timestamps: hasSpeakerTurns);
+
+  /// Summary prompts retain speaker names without spending tokens on timestamps.
+  String get summaryInputText => _dialogueLines(timestamps: false);
+
+  String _dialogueLines({required bool timestamps}) {
+    return segments
+        .where((segment) => segment.words.isNotEmpty)
+        .map((segment) {
+          final time = timestamps
+              ? '[${formatTranscriptTimestamp(segment.startMs)}] '
+              : '';
+          final id = segment.speaker;
+          final name = id == null ? '' : speakerLabel(id);
+          final label = id == null
+              ? ''
+              : (timestamps ? '**$name:** ' : '$name: ');
+          return '$time$label${segment.text}';
+        })
+        .join('\n');
+  }
+}
+
+String formatTranscriptTimestamp(int milliseconds) {
+  final seconds = (milliseconds < 0 ? 0 : milliseconds) ~/ 1000;
+  final hours = seconds ~/ 3600;
+  final minutes = (seconds ~/ 60) % 60;
+  final remainingSeconds = seconds % 60;
+  return '${hours.toString().padLeft(2, '0')}:'
+      '${minutes.toString().padLeft(2, '0')}:'
+      '${remainingSeconds.toString().padLeft(2, '0')}';
 }
 
 class Segment {

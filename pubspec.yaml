@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.0.16+20
+version: 1.0.17+21
 
 environment:
   sdk: ^3.12.2
@@ -72,6 +72,14 @@ dev_dependencies:
   sqlparser: 0.44.5
   integration_test:
     sdk: flutter
+
+# background_downloader opens its local store in a Dart worker isolate.
+# path_provider_android 2.3.0+ switched to JNI, which dereferences a missing
+# JNI environment when that isolate asks for the app-support directory.
+# Keep the prior platform-channel implementation until the worker/JNI path is
+# safe there.
+dependency_overrides:
+  path_provider_android: 2.2.23
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

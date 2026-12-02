@@ -945,7 +945,7 @@ class JobQueue {
     final transcript = _decodeTranscript(transcriptJson);
     if (transcript == null || transcript.isEmpty) return null;
     return transcript.hasSpeakerTurns
-        ? transcript.dialogueText
+        ? transcript.summaryInputText
         : transcript.plainText.replaceAll('\n', ' ');
   }
 

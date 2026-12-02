@@ -628,26 +628,24 @@ class _MemoParagraphState extends State<_MemoParagraph> {
       if (segment.words.isEmpty) continue;
       if (showTurns) {
         if (previous != null) {
-          yield (text: '\n\n', word: null, speaker: null, time: null);
+          yield (text: '\n', word: null, speaker: null, time: null);
           previous = null;
         }
+        yield (
+          text: '[${formatTranscriptTimestamp(segment.startMs)}] ',
+          word: null,
+          speaker: null,
+          time: segment.startMs,
+        );
         final id = segment.speaker;
         if (id != null) {
           yield (
-            text: transcript.speakerLabel(id),
+            text: '${transcript.speakerLabel(id)}:',
             word: null,
             speaker: id,
             time: null,
           );
-          final seconds = segment.startMs ~/ 1000;
-          final display =
-              '${(seconds ~/ 60).toString().padLeft(2, '0')}:${(seconds % 60).toString().padLeft(2, '0')}';
-          yield (
-            text: '  ·  $display\n',
-            word: null,
-            speaker: null,
-            time: segment.startMs,
-          );
+          yield (text: ' ', word: null, speaker: null, time: null);
         }
       }
       for (final word in segment.words) {
