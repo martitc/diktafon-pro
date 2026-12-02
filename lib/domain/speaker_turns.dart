@@ -135,6 +135,11 @@ final _introduction = RegExp(
   r"([A-ZÀ-Ü][a-zà-ÿ·’'-]+(?: [A-ZÀ-Ü][a-zà-ÿ·’'-]+){0,2})"
   r"(?=\s*[,.;!?]|\s+(?:y|i)\s|$)",
 );
+// An explicit greeting or call makes a direct address less ambiguous.
+final _directAddress = RegExp(
+  r"^\s*(?:[Hh]ola|[Bb]on dia|[Bb]ona tarda|[Ee]i|[Oo]ye|[Ee]scolta|[Pp]erdona|[Dd]isculpa)\s*,?\s+"
+  r"([A-ZÀ-Ü][a-zà-ÿ·’'-]+(?: [A-ZÀ-Ü][a-zà-ÿ·’'-]+){0,2})(?=\s*[,!.?]|$)",
+);
 final _roles = {
   'doctor',
   'doctora',
@@ -155,26 +160,49 @@ final _roles = {
 };
 
 Map<int, String> _introducedNames(Iterable<Segment> segments) {
-  final candidates = <int, Map<String, String>>{};
-  for (final segment in segments) {
+  final turns = segments.toList();
+  final introductions = <int, Map<String, String>>{};
+  final addressed = <int, Map<String, String>>{};
+
+  void addName(Map<int, Map<String, String>> target, int speaker, String name) {
+    final normalized = name.toLowerCase();
+    if (_roles.contains(normalized)) return;
+    (target[speaker] ??= {})[normalized] = name;
+  }
+
+  for (final (index, segment) in turns.indexed) {
     final id = segment.speaker;
     if (id == null) continue;
     for (final match in _introduction.allMatches(segment.text)) {
-      final name = match[1]!;
-      final normalized = name.toLowerCase();
-      if (_roles.contains(normalized)) continue;
-      (candidates[id] ??= {})[normalized] = name;
+      addName(introductions, id, match[1]!);
     }
+    if (index + 1 < turns.length) {
+      final next = turns[index + 1];
+      final name = _directAddress.firstMatch(segment.text)?[1];
+      if (name != null &&
+          next.speaker != null &&
+          next.speaker != id &&
+          next.startMs - segment.endMs <= 3000) {
+        addName(addressed, next.speaker!, name);
+      }
+    }
+  }
+
+  final resolved = <int, String>{};
+  for (final id in {...introductions.keys, ...addressed.keys}) {
+    final introduced = introductions[id];
+    final inferred = introduced == null || introduced.isEmpty
+        ? addressed[id]
+        : introduced;
+    if (inferred?.length == 1) resolved[id] = inferred!.values.single;
   }
   final occurrences = <String, int>{};
-  for (final names in candidates.values) {
-    for (final name in names.keys) {
-      occurrences.update(name, (count) => count + 1, ifAbsent: () => 1);
-    }
+  for (final name in resolved.values) {
+    final normalized = name.toLowerCase();
+    occurrences.update(normalized, (count) => count + 1, ifAbsent: () => 1);
   }
   return {
-    for (final entry in candidates.entries)
-      if (entry.value.length == 1 && occurrences[entry.value.keys.single] == 1)
-        entry.key: entry.value.values.single,
+    for (final entry in resolved.entries)
+      if (occurrences[entry.value.toLowerCase()] == 1) entry.key: entry.value,
   };
 }

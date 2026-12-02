@@ -122,7 +122,7 @@ void main() {
     final finder = transcriptParagraph('dialogue');
     final render = tester.renderObject<RenderParagraph>(finder);
     final text = tester.widget<RichText>(finder).text.toPlainText();
-    expect(text, contains('Hola.\n\nSpeaker 2'));
+    expect(text, contains('[00:00:01] Person 2: Buenos días.'));
     Future<void> tapText(String substring) async {
       final start = text.indexOf(substring);
       final box = render
@@ -137,9 +137,9 @@ void main() {
       await tester.tapAt(render.localToGlobal(box.center));
     }
 
-    await tapText('Speaker 2');
+    await tapText('Person 2');
     expect(editedSpeaker, 2);
-    await tapText('00:01');
+    await tapText('00:00:01');
     expect(seek, 1100);
   });
 

@@ -33,7 +33,10 @@ void main() {
 
       expect(result.speakerNames, {1: 'Ana', 2: 'Jordi'});
       expect(result.segments.map((s) => s.speaker), [1, 2, 1, 2]);
-      expect(result.dialogueText, contains('Ana: Soy Ana. Marta enviará'));
+      expect(
+        result.dialogueText,
+        contains('[00:00:02] **Ana:** Soy Ana. Marta enviará'),
+      );
       expect(
         result.segments.expand((s) => s.words),
         original.segments.expand((s) => s.words),
@@ -41,7 +44,10 @@ void main() {
       final renamed = result.withSpeakerName(1, 'Anna');
       final restored = Transcript.fromJson(renamed.toJson());
       expect(restored.speakerNames, {1: 'Anna', 2: 'Jordi'});
-      expect(restored.dialogueText, startsWith('Anna: ¿Empezamos?'));
+      expect(
+        restored.dialogueText,
+        startsWith('[00:00:00] **Anna:** ¿Empezamos?'),
+      );
     },
   );
 
@@ -105,9 +111,33 @@ void main() {
         const [SpeakerRegion(0, 900, 0), SpeakerRegion(3900, 5400, 1)],
       );
       expect(result.speakerNames, isEmpty);
-      expect(result.dialogueText, contains('Speaker 2:'));
+      expect(result.dialogueText, contains('Person 2:'));
     },
   );
+
+  test('infers a name from a direct address on the preceding turn', () {
+    final result = assignSpeakerTurns(
+      Transcript(
+        languageCode: 'es',
+        segments: [
+          line('Hola, Marta, ¿cómo estás?', 0),
+          line('Bien, gracias.', 1000),
+          line('¿Y tú?', 2000),
+        ],
+      ),
+      const [
+        SpeakerRegion(0, 900, 0),
+        SpeakerRegion(900, 1900, 1),
+        SpeakerRegion(1900, 2600, 0),
+      ],
+    );
+
+    expect(result.speakerNames, {2: 'Marta'});
+    expect(
+      result.dialogueText,
+      contains('[00:00:01] **Marta:** Bien, gracias.'),
+    );
+  });
 
   test('loads and re-exports a transcript saved before speaker detection', () {
     final json = {
@@ -146,7 +176,14 @@ void main() {
       )!;
       expect(edited.segments.map((s) => s.speaker), [1, 2, 1]);
       expect(edited.speakerNames, original.speakerNames);
-      expect(edited.dialogueText, endsWith('Anna: Fins aviat.'));
+      expect(edited.dialogueText, endsWith('[00:39:59] **Anna:** Fins aviat.'));
     },
   );
+
+  test('formats timestamps as unbounded HH:MM:SS', () {
+    expect(formatTranscriptTimestamp(0), '00:00:00');
+    expect(formatTranscriptTimestamp(3_723_000), '01:02:03');
+    expect(formatTranscriptTimestamp(360_000_000), '100:00:00');
+    expect(formatTranscriptTimestamp(-1), '00:00:00');
+  });
 }

@@ -10,6 +10,11 @@ plugins {
 // The connection probe installs alongside Diktafon so existing recordings stay
 // under the original application ID. Enable with ORG_GRADLE_PROJECT_cloudProbe=true.
 val isCloudConnectionProbe = providers.gradleProperty("cloudProbe").orNull == "true"
+// Local recovery for existing .debug installs that need an optimized APK.
+val isDebugUpdate = providers.gradleProperty("debugUpdate").orNull == "true"
+check(!isDebugUpdate || (!isCloudConnectionProbe && !keystorePropertiesPresent()))
+
+fun keystorePropertiesPresent() = rootProject.file("key.properties").exists()
 
 // Release signing: android/key.properties (gitignored) with keyAlias,
 // keyPassword, storeFile (relative to android/app/), storePassword.
@@ -91,6 +96,7 @@ android {
             applicationIdSuffix = ".debug"
         }
         release {
+            if (isDebugUpdate) applicationIdSuffix = ".debug"
             signingConfig = if (keystorePropertiesFile.exists()) {
                 signingConfigs.getByName("release")
             } else {

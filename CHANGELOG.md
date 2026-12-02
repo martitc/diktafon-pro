@@ -3,6 +3,12 @@
 All notable changes to Diktafon are documented in this file. Versions
 correspond to git tags (`v*`); dates are tag dates.
 
+## [1.0.17] — 2026-12-02
+
+- Fix an Android startup crash while recovering download state.
+- Show dialogue turns with timestamps, stable speaker labels and names inferred
+  from clear introductions or greetings.
+
 ## [1.0.16] — 2026-12-02
 
 ### Added

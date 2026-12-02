@@ -334,7 +334,7 @@ void main() {
         expect(engine.calls, 1);
         expect(
           llm.lastDigests!.single.memoSummary,
-          'Speaker 1: Portaré els papers dilluns.',
+          'Person 1: Portaré els papers dilluns.',
         );
       },
     );
